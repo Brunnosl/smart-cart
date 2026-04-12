@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import type { ShoppingItem } from "@/lib/storage";
+import type { ItemCategory } from "@/lib/categories";
 import {
   loadItems, saveItems, loadBudget, saveBudget,
   getSuggestions, recordItemFrequency,
@@ -27,12 +28,13 @@ export function useShoppingList() {
   const budgetPercent = budget > 0 ? Math.min((total / budget) * 100, 100) : 0;
   const overBudget = budget > 0 && total > budget;
 
-  const addItem = useCallback((name: string, price: number | null) => {
+  const addItem = useCallback((name: string, price: number | null, category?: ItemCategory) => {
     const item: ShoppingItem = {
       id: crypto.randomUUID(),
       name,
       price,
       checked: false,
+      category,
     };
     recordItemFrequency(name);
     setItems(prev => [item, ...prev]);
@@ -44,6 +46,10 @@ export function useShoppingList() {
 
   const toggleItem = useCallback((id: string) => {
     setItems(prev => prev.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
+  }, []);
+
+  const updateItem = useCallback((id: string, updates: Partial<Pick<ShoppingItem, "name" | "price" | "category">>) => {
+    setItems(prev => prev.map(i => i.id === id ? { ...i, ...updates } : i));
   }, []);
 
   const setBudget = useCallback((val: number) => {
@@ -58,6 +64,6 @@ export function useShoppingList() {
   return {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    setBudget, clearAll, loaded,
+    updateItem, setBudget, clearAll, loaded,
   };
 }

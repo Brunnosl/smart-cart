@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Settings, ShoppingCart, History, X } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Settings, ShoppingCart, History, X, Moon, Sun } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ShoppingItemCard } from "@/components/ShoppingItemCard";
 import { SuggestionChips } from "@/components/SuggestionChips";
 import { useShoppingList } from "@/hooks/use-shopping-list";
+import { useTheme } from "@/hooks/use-theme";
 import { finishShopping } from "@/lib/storage";
 import { useHapticFeedback } from "@/hooks/use-haptic";
-import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -24,9 +24,10 @@ function HomePage() {
   const {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    setBudget, clearAll, loaded,
+    updateItem, setBudget, clearAll, loaded,
   } = useShoppingList();
 
+  const { dark, toggle: toggleTheme } = useTheme();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
@@ -58,12 +59,19 @@ function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background transition-colors duration-300">
       <div className="max-w-lg mx-auto px-4 pb-24">
         {/* Header */}
         <header className="flex items-center justify-between pt-6 pb-2">
           <h1 className="text-xl font-bold text-foreground">Lista Inteligente</h1>
           <div className="flex items-center gap-1">
+            <button
+              onClick={() => { toggleTheme(); vibrate(10); }}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+              title={dark ? "Modo claro" : "Modo escuro"}
+            >
+              {dark ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
+            </button>
             <button
               onClick={() => setShowBudgetInput(!showBudgetInput)}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
@@ -166,6 +174,7 @@ function HomePage() {
               item={item}
               onToggle={toggleItem}
               onRemove={removeItem}
+              onUpdate={updateItem}
               marketMode={marketMode}
             />
           ))}

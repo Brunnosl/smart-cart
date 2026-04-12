@@ -3,6 +3,7 @@ export interface ShoppingItem {
   name: string;
   price: number | null;
   checked: boolean;
+  category?: import("@/lib/categories").ItemCategory;
 }
 
 export interface ShoppingList {
@@ -97,8 +98,6 @@ export function finishShopping(items: ShoppingItem[]) {
   const history = loadHistory();
   history.unshift(list);
   saveHistory(history);
-  // Update frequency
   items.forEach(i => recordItemFrequency(i.name));
-  // Clear current
   saveItems([]);
 }
