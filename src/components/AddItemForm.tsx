@@ -5,9 +5,10 @@ import { CATEGORIES, type ItemCategory } from "@/lib/categories";
 
 interface AddItemFormProps {
   onAdd: (name: string, price: number | null, category?: ItemCategory) => void;
+  marketMode?: boolean;
 }
 
-export function AddItemForm({ onAdd }: AddItemFormProps) {
+export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState<ItemCategory>("outros");
@@ -37,7 +38,7 @@ export function AddItemForm({ onAdd }: AddItemFormProps) {
 
   return (
     <div className="space-y-2">
-      <form onSubmit={handleSubmit} className="flex gap-2 items-center overflow-hidden">
+      <form onSubmit={handleSubmit} className="flex gap-2 items-center">
         <button
           type="button"
           onClick={() => setShowCategories(!showCategories)}
@@ -46,23 +47,25 @@ export function AddItemForm({ onAdd }: AddItemFormProps) {
         >
           {selectedCat.emoji}
         </button>
-        <div className="flex-1 flex gap-2">
+        <div className="flex-1 flex gap-2 min-w-0">
           <input
             ref={nameRef}
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="Adicionar item..."
-            className="flex-1 h-12 px-4 rounded-2xl bg-card card-shadow border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow text-base"
+            className="flex-1 min-w-0 h-12 px-4 rounded-2xl bg-card card-shadow border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow text-base"
           />
-          <input
-            type="text"
-            inputMode="decimal"
-            value={price}
-            onChange={e => setPrice(e.target.value)}
-            placeholder="R$"
-            className="w-24 h-12 px-4 rounded-2xl bg-card card-shadow border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow text-base text-right font-semibold"
-          />
+          {!marketMode && (
+            <input
+              type="text"
+              inputMode="decimal"
+              value={price}
+              onChange={e => setPrice(e.target.value)}
+              placeholder="R$"
+              className="w-20 shrink-0 h-12 px-3 rounded-2xl bg-card card-shadow border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow text-base text-right font-semibold"
+            />
+          )}
         </div>
         <button
           type="submit"
