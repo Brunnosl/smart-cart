@@ -37,7 +37,7 @@ export function AddItemForm({ onAdd }: AddItemFormProps) {
 
   return (
     <div className="space-y-2">
-      <form onSubmit={handleSubmit} className="flex gap-2 items-center">
+      <form onSubmit={handleSubmit} className="flex gap-2 items-center overflow-hidden">
         <button
           type="button"
           onClick={() => setShowCategories(!showCategories)}
