@@ -1,15 +1,17 @@
-import { useState } from "react";
-import { Check, Trash2, Pencil, X } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Check, Trash2, Pencil, X, Minus, Plus } from "lucide-react";
 import type { ShoppingItem } from "@/lib/storage";
 import type { ItemCategory } from "@/lib/categories";
 import { getCategoryById, CATEGORIES } from "@/lib/categories";
 import { useHapticFeedback } from "@/hooks/use-haptic";
+import { PriceInsight } from "@/components/PriceInsight";
+import { getSuggestedPrice, getItemPriceStats } from "@/lib/storage";
 
 interface ShoppingItemCardProps {
   item: ShoppingItem;
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
-  onUpdate: (id: string, updates: Partial<Pick<ShoppingItem, "name" | "price" | "category">>) => void;
+  onUpdate: (id: string, updates: Partial<Pick<ShoppingItem, "name" | "price" | "category" | "quantity">>) => void;
   marketMode: boolean;
 }
 
@@ -21,6 +23,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
   const [editCategory, setEditCategory] = useState<ItemCategory>(item.category || "outros");
   const { vibrate } = useHapticFeedback();
   const cat = getCategoryById(item.category);
+  const priceRef = useRef<HTMLInputElement>(null);
 
   const handleCheck = () => {
     if (!marketMode) return;
@@ -49,6 +52,21 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
     setEditCategory(item.category || "outros");
     setEditing(false);
   };
+
+  const handleQuantityChange = (delta: number) => {
+    const newQty = Math.max(1, item.quantity + delta);
+    vibrate(8);
+    onUpdate(item.id, { quantity: newQty });
+  };
+
+  const handleMarketPriceChange = (value: string) => {
+    const parsed = value ? parseFloat(value.replace(",", ".")) : null;
+    onUpdate(item.id, { price: parsed && !isNaN(parsed) ? parsed : null });
+  };
+
+  // Show suggested price hint in market mode
+  const suggestedPrice = marketMode && item.price === null ? getSuggestedPrice(item.name) : null;
+  const stats = marketMode ? getItemPriceStats(item.name) : null;
 
   if (editing) {
     return (
@@ -104,59 +122,127 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
     );
   }
 
+  // Market mode: expanded card with price + quantity inputs
+  if (marketMode) {
+    return (
+      <div
+        className={`animate-item-enter rounded-2xl bg-card card-shadow transition-all duration-300 ${
+          item.checked ? "opacity-50" : ""
+        } ${justChecked ? "animate-item-check" : ""}`}
+      >
+        <div className="flex items-center gap-3 px-4 pt-3.5 pb-2">
+          <button
+            onClick={handleCheck}
+            className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 ${
+              item.checked
+                ? "bg-success border-success"
+                : "border-muted-foreground/30 hover:border-primary"
+            }`}
+          >
+            {item.checked && <Check className="w-4 h-4 text-success-foreground" />}
+          </button>
+
+          <span className="text-base shrink-0" title={cat.label}>{cat.emoji}</span>
+
+          <span
+            className={`flex-1 text-base font-medium transition-all duration-200 ${
+              item.checked ? "line-through text-muted-foreground" : "text-foreground"
+            }`}
+          >
+            {item.name}
+          </span>
+
+          {item.price !== null && (
+            <span className={`text-base font-bold tabular-nums ${
+              item.checked ? "text-muted-foreground" : "text-foreground"
+            }`}>
+              R$ {(item.price * item.quantity).toFixed(2).replace(".", ",")}
+            </span>
+          )}
+        </div>
+
+        {/* Market mode inputs */}
+        {!item.checked && (
+          <div className="flex items-center gap-2 px-4 pb-3 pt-1">
+            {/* Quantity */}
+            <div className="flex items-center gap-1 bg-secondary rounded-xl px-1">
+              <button
+                onClick={() => handleQuantityChange(-1)}
+                className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-6 text-center text-sm font-bold text-foreground tabular-nums">
+                {item.quantity}
+              </span>
+              <button
+                onClick={() => handleQuantityChange(1)}
+                className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Price input */}
+            <div className="flex-1 relative">
+              <input
+                ref={priceRef}
+                type="text"
+                inputMode="decimal"
+                value={item.price?.toString() || ""}
+                onChange={e => handleMarketPriceChange(e.target.value)}
+                placeholder={suggestedPrice ? `~R$ ${suggestedPrice.toFixed(2).replace(".", ",")}` : "R$"}
+                className="w-full h-8 px-3 rounded-xl bg-secondary text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm font-semibold text-right transition-shadow"
+              />
+            </div>
+
+            {/* Price insight */}
+            {item.price !== null && item.price > 0 && (
+              <PriceInsight name={item.name} price={item.price} />
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Pre-list mode: simple item card (no price prominent)
   return (
     <div
-      className={`animate-item-enter flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-card card-shadow transition-all duration-300 group ${
-        item.checked ? "opacity-50" : ""
-      } ${justChecked ? "animate-item-check" : ""}`}
+      className={`animate-item-enter flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-card card-shadow transition-all duration-300 group`}
     >
-      {marketMode && (
-        <button
-          onClick={handleCheck}
-          className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 ${
-            item.checked
-              ? "bg-success border-success"
-              : "border-muted-foreground/30 hover:border-primary"
-          }`}
-        >
-          {item.checked && <Check className="w-4 h-4 text-success-foreground" />}
-        </button>
-      )}
-
       <span className="text-base shrink-0" title={cat.label}>{cat.emoji}</span>
 
-      <span
-        className={`flex-1 text-base font-medium transition-all duration-200 ${
-          item.checked ? "line-through text-muted-foreground" : "text-foreground"
-        }`}
-      >
+      <span className="flex-1 text-base font-medium text-foreground">
         {item.name}
       </span>
 
       {item.price !== null && (
-        <span className={`text-base font-bold tabular-nums ${
-          item.checked ? "text-muted-foreground" : "text-foreground"
-        }`}>
+        <span className="text-sm text-muted-foreground tabular-nums">
           R$ {item.price.toFixed(2).replace(".", ",")}
         </span>
       )}
 
-      {!marketMode && (
-        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-          <button
-            onClick={() => setEditing(true)}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all shrink-0"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => { vibrate(10); onRemove(item.id); }}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all shrink-0"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      {item.quantity > 1 && (
+        <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">
+          ×{item.quantity}
+        </span>
       )}
+
+      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <button
+          onClick={() => setEditing(true)}
+          className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all shrink-0"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={() => { vibrate(10); onRemove(item.id); }}
+          className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all shrink-0"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
     </div>
   );
 }

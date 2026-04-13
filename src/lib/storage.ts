@@ -2,6 +2,7 @@ export interface ShoppingItem {
   id: string;
   name: string;
   price: number | null;
+  quantity: number;
   checked: boolean;
   category?: import("@/lib/categories").ItemCategory;
 }
@@ -13,16 +14,25 @@ export interface ShoppingList {
   total: number;
 }
 
+export interface PriceRecord {
+  date: string;
+  price: number;
+  quantity: number;
+}
+
 const ITEMS_KEY = "lista-inteligente-items";
 const HISTORY_KEY = "lista-inteligente-history";
 const BUDGET_KEY = "lista-inteligente-budget";
 const FREQUENCY_KEY = "lista-inteligente-frequency";
+const PRICE_HISTORY_KEY = "lista-inteligente-price-history";
 
+// --- Items ---
 export function loadItems(): ShoppingItem[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(ITEMS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const items = raw ? JSON.parse(raw) : [];
+    return items.map((i: any) => ({ ...i, quantity: i.quantity || 1 }));
   } catch { return []; }
 }
 
@@ -31,6 +41,7 @@ export function saveItems(items: ShoppingItem[]) {
   localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
 }
 
+// --- History ---
 export function loadHistory(): ShoppingList[] {
   if (typeof window === "undefined") return [];
   try {
@@ -44,6 +55,7 @@ export function saveHistory(history: ShoppingList[]) {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
 }
 
+// --- Budget ---
 export function loadBudget(): number {
   if (typeof window === "undefined") return 0;
   try {
@@ -57,6 +69,7 @@ export function saveBudget(budget: number) {
   localStorage.setItem(BUDGET_KEY, String(budget));
 }
 
+// --- Frequency ---
 export function loadFrequency(): Record<string, number> {
   if (typeof window === "undefined") return {};
   try {
@@ -87,8 +100,89 @@ export function getSuggestions(currentItems: ShoppingItem[]): string[] {
     .map(([name]) => name.charAt(0).toUpperCase() + name.slice(1));
 }
 
+// --- Price History ---
+export function loadPriceHistory(): Record<string, PriceRecord[]> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(PRICE_HISTORY_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+
+export function savePriceHistory(history: Record<string, PriceRecord[]>) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(PRICE_HISTORY_KEY, JSON.stringify(history));
+}
+
+export function recordPrice(name: string, price: number, quantity: number) {
+  const history = loadPriceHistory();
+  const key = name.toLowerCase().trim();
+  if (!history[key]) history[key] = [];
+  history[key].push({
+    date: new Date().toISOString(),
+    price,
+    quantity,
+  });
+  // Keep last 50 records per item
+  if (history[key].length > 50) history[key] = history[key].slice(-50);
+  savePriceHistory(history);
+}
+
+export function getItemPriceStats(name: string) {
+  const history = loadPriceHistory();
+  const key = name.toLowerCase().trim();
+  const records = history[key] || [];
+  if (records.length === 0) return null;
+
+  const prices = records.map(r => r.price);
+  const avg = prices.reduce((s, p) => s + p, 0) / prices.length;
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const lastPrice = prices[prices.length - 1];
+  const commonQty = getMostCommonQuantity(records);
+
+  return { avg, min, max, lastPrice, commonQty, records };
+}
+
+function getMostCommonQuantity(records: PriceRecord[]): number {
+  const freq: Record<number, number> = {};
+  for (const r of records) {
+    freq[r.quantity] = (freq[r.quantity] || 0) + 1;
+  }
+  let maxCount = 0;
+  let mostCommon = 1;
+  for (const [qty, count] of Object.entries(freq)) {
+    if (count > maxCount) {
+      maxCount = count;
+      mostCommon = Number(qty);
+    }
+  }
+  return mostCommon;
+}
+
+export function getSuggestedPrice(name: string): number | null {
+  const stats = getItemPriceStats(name);
+  if (!stats) return null;
+  return Math.round(stats.avg * 100) / 100;
+}
+
+export function getPriceInsight(name: string, currentPrice: number): { type: "cheap" | "normal" | "expensive"; message: string } | null {
+  const stats = getItemPriceStats(name);
+  if (!stats || stats.records.length < 2) return null;
+
+  const diff = ((currentPrice - stats.avg) / stats.avg) * 100;
+
+  if (diff > 15) {
+    return { type: "expensive", message: `Acima do normal (+${diff.toFixed(0)}%) 👀` };
+  } else if (diff < -10) {
+    return { type: "cheap", message: `Bom preço! (${diff.toFixed(0)}%) 💰` };
+  }
+  return { type: "normal", message: "Preço dentro da média" };
+}
+
+// --- Finish Shopping ---
 export function finishShopping(items: ShoppingItem[]) {
-  const total = items.reduce((sum, i) => sum + (i.price || 0), 0);
+  const total = items.reduce((sum, i) => sum + (i.price || 0) * i.quantity, 0);
   const list: ShoppingList = {
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
@@ -98,6 +192,14 @@ export function finishShopping(items: ShoppingItem[]) {
   const history = loadHistory();
   history.unshift(list);
   saveHistory(history);
-  items.forEach(i => recordItemFrequency(i.name));
+
+  // Record price history and frequency for each item
+  items.forEach(i => {
+    recordItemFrequency(i.name);
+    if (i.price !== null) {
+      recordPrice(i.name, i.price, i.quantity);
+    }
+  });
+
   saveItems([]);
 }

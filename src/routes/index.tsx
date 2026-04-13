@@ -33,6 +33,8 @@ function HomePage() {
   const [budgetInput, setBudgetInput] = useState("");
   const { vibrate } = useHapticFeedback();
 
+  const checkedCount = items.filter(i => i.checked).length;
+
   const handleFinish = () => {
     if (items.length === 0) return;
     vibrate(30);
@@ -50,6 +52,16 @@ function HomePage() {
     setBudgetInput("");
   };
 
+  const handleEnterMarket = () => {
+    vibrate(20);
+    setMarketMode(true);
+  };
+
+  const handleExitMarket = () => {
+    vibrate(10);
+    setMarketMode(false);
+  };
+
   if (!loaded) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -63,7 +75,9 @@ function HomePage() {
       <div className="max-w-lg mx-auto px-4 pb-24">
         {/* Header */}
         <header className="flex items-center justify-between pt-6 pb-2">
-          <h1 className="text-xl font-bold text-foreground">Lista Inteligente</h1>
+          <h1 className="text-xl font-bold text-foreground">
+            {marketMode ? "🛒 Modo Mercado" : "Lista Inteligente"}
+          </h1>
           <div className="flex items-center gap-1">
             <button
               onClick={() => { toggleTheme(); vibrate(10); }}
@@ -127,42 +141,56 @@ function HomePage() {
 
         {/* Add Item */}
         <div className="mb-4">
-          <AddItemForm onAdd={addItem} />
+          <AddItemForm onAdd={addItem} marketMode={marketMode} />
         </div>
 
-        {/* Market Mode Toggle */}
+        {/* Mode Toggle & Actions */}
         {items.length > 0 && (
           <div className="flex items-center justify-between mb-4">
-            <button
-              onClick={() => { setMarketMode(!marketMode); vibrate(15); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                marketMode
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-secondary-foreground"
-              }`}
-            >
-              <ShoppingCart className="w-4 h-4" />
-              Modo Mercado
-            </button>
+            {!marketMode ? (
+              <button
+                onClick={handleEnterMarket}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 active:scale-95 transition-all shadow-sm"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                Ir para o mercado 🛒
+              </button>
+            ) : (
+              <button
+                onClick={handleExitMarket}
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm font-medium hover:bg-accent transition-all"
+              >
+                ← Voltar à pré-lista
+              </button>
+            )}
 
-            {marketMode && items.some(i => i.checked) && (
+            {marketMode && checkedCount > 0 && (
               <button
                 onClick={handleFinish}
                 className="px-4 py-2 rounded-full bg-success text-success-foreground text-sm font-medium hover:opacity-90 active:scale-95 transition-all"
               >
-                Finalizar compra ✓
+                Finalizar ✓
               </button>
             )}
           </div>
         )}
 
-        {/* Suggestions */}
+        {/* Suggestions (pre-list only) */}
         {!marketMode && (
           <div className="mb-4">
             <SuggestionChips
               suggestions={suggestions}
               onAdd={(name) => addItem(name, null)}
             />
+          </div>
+        )}
+
+        {/* Market mode hint */}
+        {marketMode && items.length > 0 && (
+          <div className="animate-item-enter mb-4 px-4 py-2.5 rounded-2xl bg-primary/5 border border-primary/10">
+            <p className="text-xs text-muted-foreground">
+              📝 Preencha preço e quantidade. Marque ✔ ao pegar o item.
+            </p>
           </div>
         )}
 
@@ -182,12 +210,12 @@ function HomePage() {
 
         {items.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-4xl mb-3">🛒</p>
+            <p className="text-4xl mb-3">{marketMode ? "🛒" : "📝"}</p>
             <p className="text-muted-foreground text-sm">
-              Sua lista está vazia
+              {marketMode ? "Nenhum item na lista" : "Sua pré-lista está vazia"}
             </p>
             <p className="text-muted-foreground/60 text-xs mt-1">
-              Adicione itens para começar
+              {marketMode ? "Volte e adicione itens primeiro" : "Adicione itens para planejar sua compra"}
             </p>
           </div>
         )}
@@ -197,7 +225,7 @@ function HomePage() {
           <div className="text-center mt-6">
             <p className="text-xs text-muted-foreground">
               {items.length} {items.length === 1 ? "item" : "itens"}
-              {marketMode && ` · ${items.filter(i => i.checked).length} marcados`}
+              {marketMode && ` · ${checkedCount} marcados`}
             </p>
           </div>
         )}

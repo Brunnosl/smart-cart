@@ -24,7 +24,7 @@ export function useShoppingList() {
     setSuggestions(getSuggestions(items));
   }, [items, loaded]);
 
-  const total = items.reduce((sum, i) => sum + (i.price || 0), 0);
+  const total = items.reduce((sum, i) => sum + (i.price || 0) * i.quantity, 0);
   const budgetPercent = budget > 0 ? Math.min((total / budget) * 100, 100) : 0;
   const overBudget = budget > 0 && total > budget;
 
@@ -33,6 +33,7 @@ export function useShoppingList() {
       id: crypto.randomUUID(),
       name,
       price,
+      quantity: 1,
       checked: false,
       category,
     };
@@ -48,7 +49,7 @@ export function useShoppingList() {
     setItems(prev => prev.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
   }, []);
 
-  const updateItem = useCallback((id: string, updates: Partial<Pick<ShoppingItem, "name" | "price" | "category">>) => {
+  const updateItem = useCallback((id: string, updates: Partial<Pick<ShoppingItem, "name" | "price" | "category" | "quantity">>) => {
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...updates } : i));
   }, []);
 
