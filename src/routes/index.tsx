@@ -257,18 +257,23 @@ function HomePage() {
         )}
 
         {/* Items List */}
-        <div className="space-y-2">
-          {items.map(item => (
-            <ShoppingItemCard
-              key={item.id}
-              item={item}
-              onToggle={toggleItem}
-              onRemove={removeItem}
-              onUpdate={updateItem}
-              marketMode={marketMode}
-            />
-          ))}
-        </div>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-2">
+              {items.map(item => (
+                <SortableItem key={item.id} id={item.id} disabled={marketMode}>
+                  <ShoppingItemCard
+                    item={item}
+                    onToggle={toggleItem}
+                    onRemove={removeItem}
+                    onUpdate={updateItem}
+                    marketMode={marketMode}
+                  />
+                </SortableItem>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
 
         {items.length === 0 && (
           <div className="text-center py-16">
