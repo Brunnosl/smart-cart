@@ -1,14 +1,24 @@
 import { useState } from "react";
-import { Settings, ShoppingCart, History, X, Moon, Sun } from "lucide-react";
+import { Settings, ShoppingCart, History, X, Moon, Sun, Share2, Copy, MessageCircle } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ShoppingItemCard } from "@/components/ShoppingItemCard";
+import { SortableItem } from "@/components/SortableItem";
 import { SuggestionChips } from "@/components/SuggestionChips";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
 import { finishShopping } from "@/lib/storage";
+import { formatListAsText, shareViaWhatsApp, copyToClipboard } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
+import { toast } from "sonner";
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
+  useSensor, useSensors, type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
