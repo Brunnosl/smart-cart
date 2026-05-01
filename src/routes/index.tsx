@@ -125,7 +125,7 @@ function HomePage() {
               <Settings className="w-4.5 h-4.5" />
             </button>
             <button
-              onClick={() => setShowShare(!showShare)}
+              onClick={openShare}
               disabled={items.length === 0}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
               title="Compartilhar lista"
@@ -170,24 +170,11 @@ function HomePage() {
           </div>
         )}
 
-        {/* Share Menu */}
-        {showShare && items.length > 0 && (
-          <div className="animate-item-enter flex items-center gap-2 mb-4 p-3 rounded-2xl bg-card card-shadow">
-            <span className="text-sm text-muted-foreground flex-1">Compartilhar:</span>
-            <button
-              onClick={handleShareWhatsApp}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-success text-success-foreground text-sm font-medium hover:opacity-90 active:scale-95 transition-all"
-            >
-              <MessageCircle className="w-4 h-4" /> WhatsApp
-            </button>
-            <button
-              onClick={handleCopyText}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-secondary text-secondary-foreground text-sm font-medium hover:bg-accent active:scale-95 transition-all"
-            >
-              <Copy className="w-4 h-4" /> Copiar
-            </button>
-          </div>
-        )}
+        <ShareSheet
+          open={showShare}
+          onClose={() => setShowShare(false)}
+          defaultText={formatListAsText(items, total)}
+        />
         <TotalDisplay
           total={total}
           budget={budget}
