@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { Settings, ShoppingCart, History, X, Moon, Sun, Share2, Copy, MessageCircle } from "lucide-react";
+import { Settings, ShoppingCart, History, X, Moon, Sun, Share2 } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ShoppingItemCard } from "@/components/ShoppingItemCard";
 import { SortableItem } from "@/components/SortableItem";
 import { SuggestionChips } from "@/components/SuggestionChips";
+import { ShareSheet } from "@/components/ShareSheet";
+import { EmptyPreList } from "@/components/EmptyPreList";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
 import { finishShopping } from "@/lib/storage";
-import { formatListAsText, shareViaWhatsApp, copyToClipboard } from "@/lib/share";
+import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
-import { toast } from "sonner";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -57,17 +58,10 @@ function HomePage() {
     reorderItems(String(active.id), String(over.id));
   };
 
-  const handleShareWhatsApp = () => {
+  const openShare = () => {
+    if (items.length === 0) return;
     vibrate(10);
-    shareViaWhatsApp(formatListAsText(items, total));
-    setShowShare(false);
-  };
-
-  const handleCopyText = async () => {
-    vibrate(10);
-    const ok = await copyToClipboard(formatListAsText(items, total));
-    toast(ok ? "Lista copiada!" : "Não foi possível copiar");
-    setShowShare(false);
+    setShowShare(true);
   };
 
   const checkedCount = items.filter(i => i.checked).length;
@@ -131,7 +125,7 @@ function HomePage() {
               <Settings className="w-4.5 h-4.5" />
             </button>
             <button
-              onClick={() => setShowShare(!showShare)}
+              onClick={openShare}
               disabled={items.length === 0}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
               title="Compartilhar lista"
@@ -176,24 +170,11 @@ function HomePage() {
           </div>
         )}
 
-        {/* Share Menu */}
-        {showShare && items.length > 0 && (
-          <div className="animate-item-enter flex items-center gap-2 mb-4 p-3 rounded-2xl bg-card card-shadow">
-            <span className="text-sm text-muted-foreground flex-1">Compartilhar:</span>
-            <button
-              onClick={handleShareWhatsApp}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-success text-success-foreground text-sm font-medium hover:opacity-90 active:scale-95 transition-all"
-            >
-              <MessageCircle className="w-4 h-4" /> WhatsApp
-            </button>
-            <button
-              onClick={handleCopyText}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-secondary text-secondary-foreground text-sm font-medium hover:bg-accent active:scale-95 transition-all"
-            >
-              <Copy className="w-4 h-4" /> Copiar
-            </button>
-          </div>
-        )}
+        <ShareSheet
+          open={showShare}
+          onClose={() => setShowShare(false)}
+          defaultText={formatListAsText(items, total)}
+        />
         <TotalDisplay
           total={total}
           budget={budget}
@@ -276,15 +257,17 @@ function HomePage() {
         </DndContext>
 
         {items.length === 0 && (
-          <div className="text-center py-16">
-            <p className="text-4xl mb-3">{marketMode ? "🛒" : "📝"}</p>
-            <p className="text-muted-foreground text-sm">
-              {marketMode ? "Nenhum item na lista" : "Sua pré-lista está vazia"}
-            </p>
-            <p className="text-muted-foreground/60 text-xs mt-1">
-              {marketMode ? "Volte e adicione itens primeiro" : "Adicione itens para planejar sua compra"}
-            </p>
-          </div>
+          marketMode ? (
+            <div className="text-center py-16">
+              <p className="text-4xl mb-3">🛒</p>
+              <p className="text-muted-foreground text-sm">Nenhum item na lista</p>
+              <p className="text-muted-foreground/60 text-xs mt-1">
+                Volte e adicione itens primeiro
+              </p>
+            </div>
+          ) : (
+            <EmptyPreList />
+          )
         )}
 
         {/* Item count */}
