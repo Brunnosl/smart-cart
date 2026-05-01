@@ -257,15 +257,17 @@ function HomePage() {
         </DndContext>
 
         {items.length === 0 && (
-          <div className="text-center py-16">
-            <p className="text-4xl mb-3">{marketMode ? "🛒" : "📝"}</p>
-            <p className="text-muted-foreground text-sm">
-              {marketMode ? "Nenhum item na lista" : "Sua pré-lista está vazia"}
-            </p>
-            <p className="text-muted-foreground/60 text-xs mt-1">
-              {marketMode ? "Volte e adicione itens primeiro" : "Adicione itens para planejar sua compra"}
-            </p>
-          </div>
+          marketMode ? (
+            <div className="text-center py-16">
+              <p className="text-4xl mb-3">🛒</p>
+              <p className="text-muted-foreground text-sm">Nenhum item na lista</p>
+              <p className="text-muted-foreground/60 text-xs mt-1">
+                Volte e adicione itens primeiro
+              </p>
+            </div>
+          ) : (
+            <EmptyPreList />
+          )
         )}
 
         {/* Item count */}
