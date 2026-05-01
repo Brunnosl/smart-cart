@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { Settings, ShoppingCart, History, X, Moon, Sun, Share2, Copy, MessageCircle } from "lucide-react";
+import { Settings, ShoppingCart, History, X, Moon, Sun, Share2 } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ShoppingItemCard } from "@/components/ShoppingItemCard";
 import { SortableItem } from "@/components/SortableItem";
 import { SuggestionChips } from "@/components/SuggestionChips";
+import { ShareSheet } from "@/components/ShareSheet";
+import { EmptyPreList } from "@/components/EmptyPreList";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
 import { finishShopping } from "@/lib/storage";
-import { formatListAsText, shareViaWhatsApp, copyToClipboard } from "@/lib/share";
+import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
-import { toast } from "sonner";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -57,17 +58,10 @@ function HomePage() {
     reorderItems(String(active.id), String(over.id));
   };
 
-  const handleShareWhatsApp = () => {
+  const openShare = () => {
+    if (items.length === 0) return;
     vibrate(10);
-    shareViaWhatsApp(formatListAsText(items, total));
-    setShowShare(false);
-  };
-
-  const handleCopyText = async () => {
-    vibrate(10);
-    const ok = await copyToClipboard(formatListAsText(items, total));
-    toast(ok ? "Lista copiada!" : "Não foi possível copiar");
-    setShowShare(false);
+    setShowShare(true);
   };
 
   const checkedCount = items.filter(i => i.checked).length;
