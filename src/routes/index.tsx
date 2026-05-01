@@ -34,14 +34,41 @@ function HomePage() {
   const {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    updateItem, setBudget, clearAll, loaded,
+    updateItem, setBudget, clearAll, reorderItems, loaded,
   } = useShoppingList();
 
   const { dark, toggle: toggleTheme } = useTheme();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
+  const [showShare, setShowShare] = useState(false);
   const { vibrate } = useHapticFeedback();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const handleDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    vibrate(15);
+    reorderItems(String(active.id), String(over.id));
+  };
+
+  const handleShareWhatsApp = () => {
+    vibrate(10);
+    shareViaWhatsApp(formatListAsText(items, total));
+    setShowShare(false);
+  };
+
+  const handleCopyText = async () => {
+    vibrate(10);
+    const ok = await copyToClipboard(formatListAsText(items, total));
+    toast(ok ? "Lista copiada!" : "Não foi possível copiar");
+    setShowShare(false);
+  };
 
   const checkedCount = items.filter(i => i.checked).length;
 
