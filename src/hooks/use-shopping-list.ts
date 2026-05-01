@@ -62,9 +62,21 @@ export function useShoppingList() {
     setItems([]);
   }, []);
 
+  const reorderItems = useCallback((fromId: string, toId: string) => {
+    setItems(prev => {
+      const fromIdx = prev.findIndex(i => i.id === fromId);
+      const toIdx = prev.findIndex(i => i.id === toId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }, []);
+
   return {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    updateItem, setBudget, clearAll, loaded,
+    updateItem, setBudget, clearAll, reorderItems, loaded,
   };
 }
