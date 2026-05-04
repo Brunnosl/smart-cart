@@ -12,12 +12,14 @@ export interface ShoppingList {
   date: string;
   items: ShoppingItem[];
   total: number;
+  market?: string;
 }
 
 export interface PriceRecord {
   date: string;
   price: number;
   quantity: number;
+  market?: string;
 }
 
 const ITEMS_KEY = "lista-inteligente-items";
@@ -25,6 +27,8 @@ const HISTORY_KEY = "lista-inteligente-history";
 const BUDGET_KEY = "lista-inteligente-budget";
 const FREQUENCY_KEY = "lista-inteligente-frequency";
 const PRICE_HISTORY_KEY = "lista-inteligente-price-history";
+const MARKET_KEY = "lista-inteligente-current-market";
+const MARKETS_KEY = "lista-inteligente-markets";
 
 // --- Items ---
 export function loadItems(): ShoppingItem[] {
