@@ -233,6 +233,11 @@ function HomePage() {
           </div>
         )}
 
+        {/* Market name (optional, only in market mode) */}
+        {marketMode && (
+          <MarketBar value={market} onChange={setMarket} />
+        )}
+
         {/* Market mode hint */}
         {marketMode && items.length > 0 && (
           <div className="animate-item-enter mb-4 px-4 py-2.5 rounded-2xl bg-primary/5 border border-primary/10">
