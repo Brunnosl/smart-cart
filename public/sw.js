@@ -2,7 +2,7 @@
 // - Precache app shell for offline use
 // - Network-first for navigations with offline fallback
 // - Stale-while-revalidate for static assets
-const CACHE = "lista-inteligente-v2";
+const CACHE = "lista-inteligente-v3";
 const OFFLINE_URL = "/";
 const ASSETS = [
   "/",
