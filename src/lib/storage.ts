@@ -12,12 +12,14 @@ export interface ShoppingList {
   date: string;
   items: ShoppingItem[];
   total: number;
+  market?: string;
 }
 
 export interface PriceRecord {
   date: string;
   price: number;
   quantity: number;
+  market?: string;
 }
 
 const ITEMS_KEY = "lista-inteligente-items";
@@ -25,6 +27,8 @@ const HISTORY_KEY = "lista-inteligente-history";
 const BUDGET_KEY = "lista-inteligente-budget";
 const FREQUENCY_KEY = "lista-inteligente-frequency";
 const PRICE_HISTORY_KEY = "lista-inteligente-price-history";
+const MARKET_KEY = "lista-inteligente-current-market";
+const MARKETS_KEY = "lista-inteligente-markets";
 
 // --- Items ---
 export function loadItems(): ShoppingItem[] {
@@ -114,7 +118,7 @@ export function savePriceHistory(history: Record<string, PriceRecord[]>) {
   localStorage.setItem(PRICE_HISTORY_KEY, JSON.stringify(history));
 }
 
-export function recordPrice(name: string, price: number, quantity: number) {
+export function recordPrice(name: string, price: number, quantity: number, market?: string) {
   const history = loadPriceHistory();
   const key = name.toLowerCase().trim();
   if (!history[key]) history[key] = [];
@@ -122,10 +126,34 @@ export function recordPrice(name: string, price: number, quantity: number) {
     date: new Date().toISOString(),
     price,
     quantity,
+    market: market?.trim() || undefined,
   });
   // Keep last 50 records per item
   if (history[key].length > 50) history[key] = history[key].slice(-50);
   savePriceHistory(history);
+}
+
+// --- Current market (in-progress shopping) ---
+export function loadCurrentMarket(): string {
+  if (typeof window === "undefined") return "";
+  try { return localStorage.getItem(MARKET_KEY) || ""; } catch { return ""; }
+}
+export function saveCurrentMarket(name: string) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(MARKET_KEY, name);
+  if (name.trim()) {
+    const list = loadMarkets();
+    const norm = name.trim();
+    const next = [norm, ...list.filter(m => m.toLowerCase() !== norm.toLowerCase())].slice(0, 10);
+    localStorage.setItem(MARKETS_KEY, JSON.stringify(next));
+  }
+}
+export function loadMarkets(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(MARKETS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
 }
 
 export function getItemPriceStats(name: string) {
@@ -181,13 +209,15 @@ export function getPriceInsight(name: string, currentPrice: number): { type: "ch
 }
 
 // --- Finish Shopping ---
-export function finishShopping(items: ShoppingItem[]) {
+export function finishShopping(items: ShoppingItem[], market?: string) {
   const total = items.reduce((sum, i) => sum + (i.price || 0) * i.quantity, 0);
+  const marketName = market?.trim() || undefined;
   const list: ShoppingList = {
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
     items: [...items],
     total,
+    market: marketName,
   };
   const history = loadHistory();
   history.unshift(list);
@@ -197,9 +227,10 @@ export function finishShopping(items: ShoppingItem[]) {
   items.forEach(i => {
     recordItemFrequency(i.name);
     if (i.price !== null) {
-      recordPrice(i.name, i.price, i.quantity);
+      recordPrice(i.name, i.price, i.quantity, marketName);
     }
   });
 
   saveItems([]);
+  if (typeof window !== "undefined") localStorage.removeItem(MARKET_KEY);
 }

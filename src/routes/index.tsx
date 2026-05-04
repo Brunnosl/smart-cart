@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Settings, ShoppingCart, History, X, Moon, Sun, Share2 } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
@@ -10,9 +10,10 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { EmptyPreList } from "@/components/EmptyPreList";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { MarketBar } from "@/components/MarketBar";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
-import { finishShopping } from "@/lib/storage";
+import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import {
@@ -45,7 +46,10 @@ function HomePage() {
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
   const [showShare, setShowShare] = useState(false);
+  const [market, setMarket] = useState("");
   const { vibrate } = useHapticFeedback();
+
+  useEffect(() => { setMarket(loadCurrentMarket()); }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -71,8 +75,9 @@ function HomePage() {
   const handleFinish = () => {
     if (items.length === 0) return;
     vibrate(30);
-    finishShopping(items);
+    finishShopping(items, market);
     clearAll();
+    setMarket("");
     setMarketMode(false);
   };
 
@@ -226,6 +231,11 @@ function HomePage() {
               onAdd={(name) => addItem(name, null)}
             />
           </div>
+        )}
+
+        {/* Market name (optional, only in market mode) */}
+        {marketMode && (
+          <MarketBar value={market} onChange={setMarket} />
         )}
 
         {/* Market mode hint */}

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Trash2, Calendar, TrendingDown, TrendingUp, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Trash2, Calendar, TrendingDown, TrendingUp, ChevronDown, ChevronUp, Store } from "lucide-react";
 import { loadHistory, saveHistory, getItemPriceStats, type ShoppingList } from "@/lib/storage";
 import { getCategoryById } from "@/lib/categories";
 
@@ -103,9 +103,17 @@ function HistoricoPage() {
                 onClick={() => toggleExpand(list.id)}
                 className="w-full flex items-center justify-between p-4 hover:bg-secondary/30 transition-colors"
               >
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {formatDate(list.date)}
+                <div className="flex flex-col items-start gap-1 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {formatDate(list.date)}
+                  </div>
+                  {list.market && (
+                    <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                      <Store className="w-3 h-3" />
+                      {list.market}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-bold text-foreground">
@@ -265,9 +273,14 @@ function PriceHistoryPanel({ name }: { name: string }) {
       {/* Recent prices */}
       <div className="space-y-1">
         {lastRecords.map((r, i) => (
-          <div key={i} className="flex justify-between text-xs">
-            <span className="text-muted-foreground">{formatDateShort(r.date)}</span>
-            <span className="font-semibold text-foreground tabular-nums">
+          <div key={i} className="flex justify-between items-center text-xs gap-2">
+            <span className="text-muted-foreground shrink-0">{formatDateShort(r.date)}</span>
+            {r.market && (
+              <span className="flex-1 truncate text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary text-center">
+                {r.market}
+              </span>
+            )}
+            <span className="font-semibold text-foreground tabular-nums shrink-0">
               R$ {r.price.toFixed(2).replace(".", ",")}
               {r.quantity > 1 && <span className="text-muted-foreground ml-1">×{r.quantity}</span>}
             </span>
