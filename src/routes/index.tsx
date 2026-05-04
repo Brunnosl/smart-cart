@@ -46,7 +46,10 @@ function HomePage() {
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
   const [showShare, setShowShare] = useState(false);
+  const [market, setMarket] = useState("");
   const { vibrate } = useHapticFeedback();
+
+  useEffect(() => { setMarket(loadCurrentMarket()); }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -72,8 +75,9 @@ function HomePage() {
   const handleFinish = () => {
     if (items.length === 0) return;
     vibrate(30);
-    finishShopping(items);
+    finishShopping(items, market);
     clearAll();
+    setMarket("");
     setMarketMode(false);
   };
 
