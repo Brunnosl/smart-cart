@@ -69,11 +69,36 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              #initial-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#6d4ad9 0%,#4a2db0 100%);color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;transition:opacity .35s ease;}
+              #initial-splash.hide{opacity:0;pointer-events:none;}
+              #initial-splash .badge{width:96px;height:96px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;font-size:48px;box-shadow:0 12px 32px rgba(0,0,0,.25);}
+              #initial-splash h1{font-size:20px;font-weight:700;margin:24px 0 4px;letter-spacing:-.01em;}
+              #initial-splash p{font-size:13px;opacity:.7;margin:0;}
+              #initial-splash .spin{margin-top:24px;width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;animation:splash-spin .8s linear infinite;}
+              @keyframes splash-spin{to{transform:rotate(360deg);}}
+            `,
+          }}
+        />
+        <div id="initial-splash">
+          <div className="badge">🛒</div>
+          <h1>Lista Inteligente</h1>
+          <p>Compras com controle</p>
+          <div className="spin" />
+        </div>
         {children}
         <Scripts />
         <script
           dangerouslySetInnerHTML={{
-            __html: `if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }`,
+            __html: `
+              (function(){
+                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.classList.add('hide');setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el);},400);}
+                if(document.readyState==='complete'){setTimeout(hide,250);} else {window.addEventListener('load',function(){setTimeout(hide,250);});}
+                if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
+              })();
+            `,
           }}
         />
       </body>
