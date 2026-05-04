@@ -8,6 +8,8 @@ import { SortableItem } from "@/components/SortableItem";
 import { SuggestionChips } from "@/components/SuggestionChips";
 import { ShareSheet } from "@/components/ShareSheet";
 import { EmptyPreList } from "@/components/EmptyPreList";
+import { SplashScreen } from "@/components/SplashScreen";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
 import { finishShopping } from "@/lib/storage";
@@ -94,11 +96,7 @@ function HomePage() {
   };
 
   if (!loaded) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      </div>
-    );
+    return <SplashScreen label="Preparando sua lista…" />;
   }
 
   return (
@@ -140,6 +138,8 @@ function HomePage() {
             </Link>
           </div>
         </header>
+
+        <OfflineBanner />
 
         {/* Budget Input */}
         {showBudgetInput && (
