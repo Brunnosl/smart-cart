@@ -6,6 +6,7 @@ const CACHE = "lista-inteligente-v2";
 const OFFLINE_URL = "/";
 const ASSETS = [
   "/",
+  "/historico",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
