@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Settings, ShoppingCart, History, X, Moon, Sun, Share2 } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
@@ -10,9 +10,10 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { EmptyPreList } from "@/components/EmptyPreList";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { MarketBar } from "@/components/MarketBar";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
-import { finishShopping } from "@/lib/storage";
+import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import {
