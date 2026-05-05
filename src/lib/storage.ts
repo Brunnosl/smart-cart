@@ -223,9 +223,8 @@ export function finishShopping(items: ShoppingItem[], market?: string) {
   history.unshift(list);
   saveHistory(history);
 
-  // Record price history and frequency for each item
+  // Record price history for each item (frequency was already recorded on add)
   items.forEach(i => {
-    recordItemFrequency(i.name);
     if (i.price !== null) {
       recordPrice(i.name, i.price, i.quantity, marketName);
     }
