@@ -1,0 +1,397 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type Lang = "pt" | "en" | "es";
+
+const LANG_KEY = "lista-inteligente-lang";
+
+export const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
+  { code: "pt", label: "Português", flag: "🇧🇷" },
+  { code: "en", label: "English", flag: "🇺🇸" },
+  { code: "es", label: "Español", flag: "🇪🇸" },
+];
+
+type Dict = Record<string, string>;
+
+const dictionaries: Record<Lang, Dict> = {
+  pt: {
+    "app.title": "Lista Inteligente",
+    "app.subtitle": "Compras com controle",
+    "app.loading": "Preparando sua lista…",
+    "app.market_mode": "🛒 Modo Mercado",
+
+    "header.theme.light": "Modo claro",
+    "header.theme.dark": "Modo escuro",
+    "header.budget": "Definir orçamento",
+    "header.share": "Compartilhar lista",
+    "header.history": "Histórico",
+    "header.language": "Idioma",
+
+    "budget.label": "Orçamento:",
+    "budget.placeholder": "R$ 0,00",
+    "budget.ok": "OK",
+    "budget.over": "Passou do orçamento 😬",
+    "budget.almost": "Tá chegando no limite 👀",
+    "budget.warn": "Atenção ao orçamento",
+    "budget.percent": "{p}% do orçamento",
+
+    "total.label": "TOTAL",
+
+    "add.placeholder": "Adicionar item...",
+    "add.category": "Categoria",
+
+    "mode.go_market": "Ir para o mercado 🛒",
+    "mode.back_prelist": "← Voltar à pré-lista",
+    "mode.finish": "Finalizar ✓",
+    "mode.market_hint": "📝 Preencha preço e quantidade. Marque ✔ ao pegar o item.",
+
+    "suggestions.title": "Você esqueceu? 👀",
+
+    "market.ask": "Em qual supermercado você está?",
+    "market.optional": "(opcional)",
+    "market.placeholder": "Ex: Carrefour, Pão de Açúcar…",
+    "market.remove": "Remover",
+
+    "items.count_one": "{n} item",
+    "items.count_other": "{n} itens",
+    "items.checked": "{n} marcados",
+    "items.empty_market_title": "Nenhum item na lista",
+    "items.empty_market_sub": "Volte e adicione itens primeiro",
+
+    "empty.title": "Comece sua pré-lista",
+    "empty.desc": "Planeje tudo que precisa antes de ir ao mercado.",
+    "empty.step1.title": "Adicione itens",
+    "empty.step1.desc": "Digite o nome no campo acima e toque em +.",
+    "empty.step2.title": "Reordene à vontade",
+    "empty.step2.desc": "Arraste pelo ícone ⋮⋮ para organizar a ordem da compra.",
+    "empty.step3.title": "Vá para o mercado",
+    "empty.step3.desc": "Ative o Modo Mercado para preencher preços e quantidades.",
+
+    "card.cancel": "Cancelar",
+    "card.save": "Salvar",
+
+    "share.title": "Compartilhar lista",
+    "share.subtitle": "Edite o texto antes de enviar",
+    "share.copy": "Copiar",
+    "share.whatsapp": "WhatsApp",
+    "share.copied": "Lista copiada!",
+    "share.copy_fail": "Não foi possível copiar",
+    "share.list_title": "🛒 *Lista de Compras*",
+    "share.total": "💰 *Total: R$ {v}*",
+    "share.footer": "_Feito com Lista Inteligente_",
+    "share.empty": "Lista vazia",
+
+    "offline.msg": "Você está offline. Sua lista continua salva e funcional — alterações ficam no aparelho.",
+
+    "history.title": "Histórico",
+    "history.avg": "Média por compra",
+    "history.total_spent": "Total gasto",
+    "history.count_one": "{n} compra registrada",
+    "history.count_other": "{n} compras registradas",
+    "history.empty_title": "Nenhuma compra finalizada ainda",
+    "history.empty_sub": "Finalize uma compra no Modo Mercado",
+    "history.delete": "Excluir",
+    "history.price.title": "📊 Histórico de preços",
+    "history.price.avg": "Média",
+    "history.price.min": "Menor",
+    "history.price.max": "Maior",
+    "history.price.up": "📈 O preço subiu 😬",
+    "history.price.down": "📉 O preço caiu! 💰",
+    "history.price.none": "Sem dados de preço anteriores",
+
+    "insight.expensive": "Acima do normal (+{p}%) 👀",
+    "insight.cheap": "Bom preço! ({p}%) 💰",
+    "insight.normal": "Preço dentro da média",
+
+    "cat.frutas": "Frutas",
+    "cat.carnes": "Carnes",
+    "cat.laticínios": "Laticínios",
+    "cat.padaria": "Padaria",
+    "cat.limpeza": "Limpeza",
+    "cat.bebidas": "Bebidas",
+    "cat.grãos": "Grãos",
+    "cat.higiene": "Higiene",
+    "cat.outros": "Outros",
+  },
+  en: {
+    "app.title": "Smart List",
+    "app.subtitle": "Shop with control",
+    "app.loading": "Preparing your list…",
+    "app.market_mode": "🛒 Market Mode",
+
+    "header.theme.light": "Light mode",
+    "header.theme.dark": "Dark mode",
+    "header.budget": "Set budget",
+    "header.share": "Share list",
+    "header.history": "History",
+    "header.language": "Language",
+
+    "budget.label": "Budget:",
+    "budget.placeholder": "$ 0.00",
+    "budget.ok": "OK",
+    "budget.over": "Over budget 😬",
+    "budget.almost": "Getting close to the limit 👀",
+    "budget.warn": "Watch your budget",
+    "budget.percent": "{p}% of budget",
+
+    "total.label": "TOTAL",
+
+    "add.placeholder": "Add item...",
+    "add.category": "Category",
+
+    "mode.go_market": "Go to the store 🛒",
+    "mode.back_prelist": "← Back to pre-list",
+    "mode.finish": "Finish ✓",
+    "mode.market_hint": "📝 Fill in price and quantity. Check ✔ when you grab the item.",
+
+    "suggestions.title": "Did you forget? 👀",
+
+    "market.ask": "Which store are you at?",
+    "market.optional": "(optional)",
+    "market.placeholder": "e.g. Walmart, Target…",
+    "market.remove": "Remove",
+
+    "items.count_one": "{n} item",
+    "items.count_other": "{n} items",
+    "items.checked": "{n} checked",
+    "items.empty_market_title": "No items in the list",
+    "items.empty_market_sub": "Go back and add items first",
+
+    "empty.title": "Start your pre-list",
+    "empty.desc": "Plan everything you need before going to the store.",
+    "empty.step1.title": "Add items",
+    "empty.step1.desc": "Type the name in the field above and tap +.",
+    "empty.step2.title": "Reorder freely",
+    "empty.step2.desc": "Drag by the ⋮⋮ icon to organize the shopping order.",
+    "empty.step3.title": "Go to the store",
+    "empty.step3.desc": "Enable Market Mode to fill in prices and quantities.",
+
+    "card.cancel": "Cancel",
+    "card.save": "Save",
+
+    "share.title": "Share list",
+    "share.subtitle": "Edit the text before sending",
+    "share.copy": "Copy",
+    "share.whatsapp": "WhatsApp",
+    "share.copied": "List copied!",
+    "share.copy_fail": "Couldn't copy",
+    "share.list_title": "🛒 *Shopping List*",
+    "share.total": "💰 *Total: $ {v}*",
+    "share.footer": "_Made with Smart List_",
+    "share.empty": "Empty list",
+
+    "offline.msg": "You're offline. Your list is still saved and functional — changes stay on your device.",
+
+    "history.title": "History",
+    "history.avg": "Average per shop",
+    "history.total_spent": "Total spent",
+    "history.count_one": "{n} shop recorded",
+    "history.count_other": "{n} shops recorded",
+    "history.empty_title": "No completed shops yet",
+    "history.empty_sub": "Finish a shop in Market Mode",
+    "history.delete": "Delete",
+    "history.price.title": "📊 Price history",
+    "history.price.avg": "Avg",
+    "history.price.min": "Lowest",
+    "history.price.max": "Highest",
+    "history.price.up": "📈 Price went up 😬",
+    "history.price.down": "📉 Price dropped! 💰",
+    "history.price.none": "No previous price data",
+
+    "insight.expensive": "Above average (+{p}%) 👀",
+    "insight.cheap": "Good price! ({p}%) 💰",
+    "insight.normal": "Price within average",
+
+    "cat.frutas": "Fruits",
+    "cat.carnes": "Meat",
+    "cat.laticínios": "Dairy",
+    "cat.padaria": "Bakery",
+    "cat.limpeza": "Cleaning",
+    "cat.bebidas": "Drinks",
+    "cat.grãos": "Grains",
+    "cat.higiene": "Hygiene",
+    "cat.outros": "Other",
+  },
+  es: {
+    "app.title": "Lista Inteligente",
+    "app.subtitle": "Compras con control",
+    "app.loading": "Preparando tu lista…",
+    "app.market_mode": "🛒 Modo Mercado",
+
+    "header.theme.light": "Modo claro",
+    "header.theme.dark": "Modo oscuro",
+    "header.budget": "Definir presupuesto",
+    "header.share": "Compartir lista",
+    "header.history": "Historial",
+    "header.language": "Idioma",
+
+    "budget.label": "Presupuesto:",
+    "budget.placeholder": "$ 0,00",
+    "budget.ok": "OK",
+    "budget.over": "Pasaste el presupuesto 😬",
+    "budget.almost": "Te acercas al límite 👀",
+    "budget.warn": "Cuidado con el presupuesto",
+    "budget.percent": "{p}% del presupuesto",
+
+    "total.label": "TOTAL",
+
+    "add.placeholder": "Añadir artículo...",
+    "add.category": "Categoría",
+
+    "mode.go_market": "Ir al mercado 🛒",
+    "mode.back_prelist": "← Volver a la pre-lista",
+    "mode.finish": "Finalizar ✓",
+    "mode.market_hint": "📝 Completa precio y cantidad. Marca ✔ al tomar el artículo.",
+
+    "suggestions.title": "¿Lo olvidaste? 👀",
+
+    "market.ask": "¿En qué supermercado estás?",
+    "market.optional": "(opcional)",
+    "market.placeholder": "Ej: Mercadona, Carrefour…",
+    "market.remove": "Quitar",
+
+    "items.count_one": "{n} artículo",
+    "items.count_other": "{n} artículos",
+    "items.checked": "{n} marcados",
+    "items.empty_market_title": "Sin artículos en la lista",
+    "items.empty_market_sub": "Vuelve y añade artículos primero",
+
+    "empty.title": "Comienza tu pre-lista",
+    "empty.desc": "Planifica todo lo que necesitas antes de ir al mercado.",
+    "empty.step1.title": "Añade artículos",
+    "empty.step1.desc": "Escribe el nombre arriba y toca +.",
+    "empty.step2.title": "Reordena libremente",
+    "empty.step2.desc": "Arrastra por el ícono ⋮⋮ para organizar el orden.",
+    "empty.step3.title": "Ve al mercado",
+    "empty.step3.desc": "Activa el Modo Mercado para completar precios y cantidades.",
+
+    "card.cancel": "Cancelar",
+    "card.save": "Guardar",
+
+    "share.title": "Compartir lista",
+    "share.subtitle": "Edita el texto antes de enviar",
+    "share.copy": "Copiar",
+    "share.whatsapp": "WhatsApp",
+    "share.copied": "¡Lista copiada!",
+    "share.copy_fail": "No se pudo copiar",
+    "share.list_title": "🛒 *Lista de Compras*",
+    "share.total": "💰 *Total: $ {v}*",
+    "share.footer": "_Hecho con Lista Inteligente_",
+    "share.empty": "Lista vacía",
+
+    "offline.msg": "Estás sin conexión. Tu lista sigue guardada y funcional — los cambios quedan en el dispositivo.",
+
+    "history.title": "Historial",
+    "history.avg": "Promedio por compra",
+    "history.total_spent": "Total gastado",
+    "history.count_one": "{n} compra registrada",
+    "history.count_other": "{n} compras registradas",
+    "history.empty_title": "Aún no hay compras finalizadas",
+    "history.empty_sub": "Finaliza una compra en el Modo Mercado",
+    "history.delete": "Eliminar",
+    "history.price.title": "📊 Historial de precios",
+    "history.price.avg": "Promedio",
+    "history.price.min": "Mínimo",
+    "history.price.max": "Máximo",
+    "history.price.up": "📈 El precio subió 😬",
+    "history.price.down": "📉 ¡El precio bajó! 💰",
+    "history.price.none": "Sin datos de precios anteriores",
+
+    "insight.expensive": "Sobre lo normal (+{p}%) 👀",
+    "insight.cheap": "¡Buen precio! ({p}%) 💰",
+    "insight.normal": "Precio dentro del promedio",
+
+    "cat.frutas": "Frutas",
+    "cat.carnes": "Carnes",
+    "cat.laticínios": "Lácteos",
+    "cat.padaria": "Panadería",
+    "cat.limpeza": "Limpieza",
+    "cat.bebidas": "Bebidas",
+    "cat.grãos": "Granos",
+    "cat.higiene": "Higiene",
+    "cat.outros": "Otros",
+  },
+};
+
+interface I18nContextValue {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+function detectInitialLang(): Lang {
+  if (typeof window === "undefined") return "pt";
+  try {
+    const saved = localStorage.getItem(LANG_KEY) as Lang | null;
+    if (saved && dictionaries[saved]) return saved;
+  } catch {}
+  const nav = (typeof navigator !== "undefined" ? navigator.language : "pt").toLowerCase();
+  if (nav.startsWith("en")) return "en";
+  if (nav.startsWith("es")) return "es";
+  return "pt";
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("pt");
+
+  useEffect(() => {
+    const detected = detectInitialLang();
+    setLangState(detected);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+    }
+  }, [lang]);
+
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    try { localStorage.setItem(LANG_KEY, l); } catch {}
+  };
+
+  const t = (key: string, vars?: Record<string, string | number>) => {
+    const dict = dictionaries[lang] || dictionaries.pt;
+    let str = dict[key] ?? dictionaries.pt[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+      }
+    }
+    return str;
+  };
+
+  return (
+    <I18nContext.Provider value={{ lang, setLang, t }}>
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+export function useT() {
+  const ctx = useContext(I18nContext);
+  if (!ctx) {
+    // Fallback for SSR/before mount
+    return {
+      lang: "pt" as Lang,
+      setLang: () => {},
+      t: (key: string, vars?: Record<string, string | number>) => {
+        let str = dictionaries.pt[key] ?? key;
+        if (vars) for (const [k, v] of Object.entries(vars)) {
+          str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+        }
+        return str;
+      },
+    };
+  }
+  return ctx;
+}
+
+export function getCategoryLabel(id: string | undefined, t: (k: string) => string): string {
+  return t(`cat.${id || "outros"}`);
+}
+
+export function getDateLocale(lang: Lang): string {
+  return lang === "pt" ? "pt-BR" : lang === "es" ? "es-ES" : "en-US";
+}
