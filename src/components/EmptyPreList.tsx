@@ -1,30 +1,18 @@
 import { Plus, GripVertical, ShoppingCart } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 export function EmptyPreList() {
+  const { t } = useT();
   return (
     <div className="animate-item-enter mt-4 p-6 rounded-3xl bg-card card-shadow text-center">
       <div className="text-5xl mb-3">📝</div>
-      <h2 className="text-lg font-bold text-foreground mb-1">Comece sua pré-lista</h2>
-      <p className="text-sm text-muted-foreground mb-5">
-        Planeje tudo que precisa antes de ir ao mercado.
-      </p>
+      <h2 className="text-lg font-bold text-foreground mb-1">{t("empty.title")}</h2>
+      <p className="text-sm text-muted-foreground mb-5">{t("empty.desc")}</p>
 
       <div className="space-y-3 text-left">
-        <Step
-          icon={<Plus className="w-4 h-4" />}
-          title="Adicione itens"
-          desc="Digite o nome no campo acima e toque em +."
-        />
-        <Step
-          icon={<GripVertical className="w-4 h-4" />}
-          title="Reordene à vontade"
-          desc="Arraste pelo ícone ⋮⋮ para organizar a ordem da compra."
-        />
-        <Step
-          icon={<ShoppingCart className="w-4 h-4" />}
-          title="Vá para o mercado"
-          desc="Ative o Modo Mercado para preencher preços e quantidades."
-        />
+        <Step icon={<Plus className="w-4 h-4" />} title={t("empty.step1.title")} desc={t("empty.step1.desc")} />
+        <Step icon={<GripVertical className="w-4 h-4" />} title={t("empty.step2.title")} desc={t("empty.step2.desc")} />
+        <Step icon={<ShoppingCart className="w-4 h-4" />} title={t("empty.step3.title")} desc={t("empty.step3.desc")} />
       </div>
     </div>
   );
