@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Store, X } from "lucide-react";
-import { loadCurrentMarket, saveCurrentMarket, loadMarkets } from "@/lib/storage";
+import { saveCurrentMarket, loadMarkets } from "@/lib/storage";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   value: string;
@@ -12,6 +13,7 @@ export function MarketBar({ value, onChange }: Props) {
   const [draft, setDraft] = useState(value);
   const [recent, setRecent] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useT();
 
   useEffect(() => { setRecent(loadMarkets()); }, [editing]);
   useEffect(() => { if (editing) setTimeout(() => inputRef.current?.focus(), 50); }, [editing]);
@@ -30,7 +32,7 @@ export function MarketBar({ value, onChange }: Props) {
         className="animate-item-enter mb-3 w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-border text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors text-sm"
       >
         <Store className="w-4 h-4" />
-        <span>Em qual supermercado você está? <span className="opacity-60">(opcional)</span></span>
+        <span>{t("market.ask")} <span className="opacity-60">{t("market.optional")}</span></span>
       </button>
     );
   }
@@ -48,7 +50,7 @@ export function MarketBar({ value, onChange }: Props) {
         <button
           onClick={() => commit("")}
           className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-          title="Remover"
+          title={t("market.remove")}
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -66,14 +68,14 @@ export function MarketBar({ value, onChange }: Props) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") commit(draft); if (e.key === "Escape") setEditing(false); }}
-          placeholder="Ex: Carrefour, Pão de Açúcar…"
+          placeholder={t("market.placeholder")}
           className="flex-1 h-9 px-3 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none text-sm"
         />
         <button
           onClick={() => commit(draft)}
           className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
         >
-          OK
+          {t("budget.ok")}
         </button>
       </div>
       {recent.length > 0 && (
