@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { ArrowLeft, Trash2, Calendar, TrendingDown, TrendingUp, ChevronDown, ChevronUp, Store } from "lucide-react";
 import { loadHistory, saveHistory, getItemPriceStats, type ShoppingList } from "@/lib/storage";
 import { getCategoryById } from "@/lib/categories";
+import { useT, getDateLocale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/historico")({
   component: HistoricoPage,
@@ -18,6 +19,7 @@ function HistoricoPage() {
   const [history, setHistory] = useState<ShoppingList[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const { t, lang } = useT();
 
   useEffect(() => {
     setHistory(loadHistory());
@@ -37,7 +39,7 @@ function HistoricoPage() {
 
   const formatDate = (iso: string) => {
     const d = new Date(iso);
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+    return d.toLocaleDateString(getDateLocale(lang), { day: "2-digit", month: "short", year: "numeric" });
   };
 
   const toggleExpand = (id: string) => {
@@ -55,7 +57,7 @@ function HistoricoPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-xl font-bold text-foreground">Histórico</h1>
+          <h1 className="text-xl font-bold text-foreground">{t("history.title")}</h1>
         </header>
 
         {/* Summary stats */}
@@ -67,7 +69,7 @@ function HistoricoPage() {
                   <TrendingDown className="w-4 h-4 text-primary" />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">Média por compra</p>
+              <p className="text-xs text-muted-foreground">{t("history.avg")}</p>
               <p className="text-xl font-bold text-foreground">
                 R$ {average.toFixed(2).replace(".", ",")}
               </p>
@@ -78,14 +80,14 @@ function HistoricoPage() {
                   <TrendingUp className="w-4 h-4 text-success" />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">Total gasto</p>
+              <p className="text-xs text-muted-foreground">{t("history.total_spent")}</p>
               <p className="text-xl font-bold text-foreground">
                 R$ {totalSpent.toFixed(2).replace(".", ",")}
               </p>
             </div>
             <div className="col-span-2 p-3 rounded-2xl bg-secondary/50 text-center">
               <p className="text-xs text-muted-foreground">
-                {history.length} {history.length === 1 ? "compra" : "compras"} registradas
+                {history.length === 1 ? t("history.count_one", { n: history.length }) : t("history.count_other", { n: history.length })}
               </p>
             </div>
           </div>
@@ -155,6 +157,7 @@ function HistoricoPage() {
                   <div className="divide-y divide-secondary/50">
                     {list.items.map(item => {
                       const cat = getCategoryById(item.category);
+                      void cat;
                       const qty = item.quantity || 1;
                       const isSelected = selectedItem === item.name;
 
