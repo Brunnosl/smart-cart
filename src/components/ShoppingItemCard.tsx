@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Check, Trash2, Pencil, X, Minus, Plus } from "lucide-react";
 import type { ShoppingItem } from "@/lib/storage";
 import type { ItemCategory } from "@/lib/categories";
@@ -6,6 +6,7 @@ import { getCategoryById, CATEGORIES } from "@/lib/categories";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { PriceInsight } from "@/components/PriceInsight";
 import { getSuggestedPrice, getItemPriceStats } from "@/lib/storage";
+import { useT } from "@/lib/i18n";
 
 interface ShoppingItemCardProps {
   item: ShoppingItem;
@@ -22,6 +23,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
   const [editPrice, setEditPrice] = useState(item.price?.toString() || "");
   const [editCategory, setEditCategory] = useState<ItemCategory>(item.category || "outros");
   const { vibrate } = useHapticFeedback();
+  const { t } = useT();
   const cat = getCategoryById(item.category);
   const priceRef = useRef<HTMLInputElement>(null);
 
@@ -100,7 +102,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
                   : "bg-secondary text-secondary-foreground"
               }`}
             >
-              {c.emoji} {c.label}
+              {c.emoji} {t(`cat.${c.id}`)}
             </button>
           ))}
         </div>
@@ -109,13 +111,13 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
             onClick={handleCancelEdit}
             className="h-8 px-3 rounded-lg text-sm text-muted-foreground hover:bg-secondary transition-colors"
           >
-            Cancelar
+            {t("card.cancel")}
           </button>
           <button
             onClick={handleSaveEdit}
             className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
           >
-            Salvar
+            {t("card.save")}
           </button>
         </div>
       </div>
@@ -142,7 +144,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
             {item.checked && <Check className="w-4 h-4 text-success-foreground" />}
           </button>
 
-          <span className="text-base shrink-0" title={cat.label}>{cat.emoji}</span>
+          <span className="text-base shrink-0" title={t(`cat.${cat.id}`)}>{cat.emoji}</span>
 
           <span
             className={`flex-1 text-base font-medium transition-all duration-200 ${
@@ -211,7 +213,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
     <div
       className={`animate-item-enter flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-card card-shadow transition-all duration-300 group`}
     >
-      <span className="text-base shrink-0" title={cat.label}>{cat.emoji}</span>
+      <span className="text-base shrink-0" title={t(`cat.${cat.id}`)}>{cat.emoji}</span>
 
       <span className="flex-1 text-base font-medium text-foreground">
         {item.name}
