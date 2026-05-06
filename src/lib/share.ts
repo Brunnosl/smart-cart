@@ -1,9 +1,10 @@
 import type { ShoppingItem } from "@/lib/storage";
-import { getCategoryById } from "@/lib/categories";
 
-export function formatListAsText(items: ShoppingItem[], total: number): string {
-  if (items.length === 0) return "Lista vazia";
-  const lines: string[] = ["🛒 *Lista de Compras*", ""];
+type T = (key: string, vars?: Record<string, string | number>) => string;
+
+export function formatListAsText(items: ShoppingItem[], total: number, t: T): string {
+  if (items.length === 0) return t("share.empty");
+  const lines: string[] = [t("share.list_title"), ""];
 
   // group by category
   const byCat = new Map<string, ShoppingItem[]>();
@@ -13,9 +14,13 @@ export function formatListAsText(items: ShoppingItem[], total: number): string {
     byCat.get(key)!.push(it);
   }
 
+  const emojis: Record<string, string> = {
+    frutas: "🍎", carnes: "🥩", "laticínios": "🧀", padaria: "🍞",
+    limpeza: "🧹", bebidas: "🥤", "grãos": "🌾", higiene: "🧴", outros: "📦",
+  };
+
   for (const [catId, list] of byCat) {
-    const cat = getCategoryById(catId as any);
-    lines.push(`${cat.emoji} *${cat.label}*`);
+    lines.push(`${emojis[catId] || "📦"} *${t(`cat.${catId}`)}*`);
     for (const it of list) {
       const qty = it.quantity > 1 ? ` ×${it.quantity}` : "";
       const price = it.price !== null
@@ -27,10 +32,10 @@ export function formatListAsText(items: ShoppingItem[], total: number): string {
   }
 
   if (total > 0) {
-    lines.push(`💰 *Total: R$ ${total.toFixed(2).replace(".", ",")}*`);
+    lines.push(t("share.total", { v: total.toFixed(2).replace(".", ",") }));
   }
   lines.push("");
-  lines.push("_Feito com Lista Inteligente_");
+  lines.push(t("share.footer"));
   return lines.join("\n");
 }
 
