@@ -157,7 +157,6 @@ function HistoricoPage() {
                   <div className="divide-y divide-secondary/50">
                     {list.items.map(item => {
                       const cat = getCategoryById(item.category);
-                      void cat;
                       const qty = item.quantity || 1;
                       const isSelected = selectedItem === item.name;
 
