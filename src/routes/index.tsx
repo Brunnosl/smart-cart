@@ -11,11 +11,13 @@ import { EmptyPreList } from "@/components/EmptyPreList";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { MarketBar } from "@/components/MarketBar";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
 import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
+import { useT } from "@/lib/i18n";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -42,6 +44,7 @@ function HomePage() {
   } = useShoppingList();
 
   const { dark, toggle: toggleTheme } = useTheme();
+  const { t } = useT();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
@@ -101,7 +104,7 @@ function HomePage() {
   };
 
   if (!loaded) {
-    return <SplashScreen label="Preparando sua lista…" />;
+    return <SplashScreen label={t("app.loading")} />;
   }
 
   return (
@@ -110,20 +113,21 @@ function HomePage() {
         {/* Header */}
         <header className="flex items-center justify-between pt-6 pb-2">
           <h1 className="text-xl font-bold text-foreground">
-            {marketMode ? "🛒 Modo Mercado" : "Lista Inteligente"}
+            {marketMode ? t("app.market_mode") : t("app.title")}
           </h1>
           <div className="flex items-center gap-1">
             <button
               onClick={() => { toggleTheme(); vibrate(10); }}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
-              title={dark ? "Modo claro" : "Modo escuro"}
+              title={dark ? t("header.theme.light") : t("header.theme.dark")}
             >
               {dark ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
             </button>
+            <LanguagePicker />
             <button
               onClick={() => setShowBudgetInput(!showBudgetInput)}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
-              title="Definir orçamento"
+              title={t("header.budget")}
             >
               <Settings className="w-4.5 h-4.5" />
             </button>
@@ -131,13 +135,14 @@ function HomePage() {
               onClick={openShare}
               disabled={items.length === 0}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
-              title="Compartilhar lista"
+              title={t("header.share")}
             >
               <Share2 className="w-4.5 h-4.5" />
             </button>
             <Link
               to="/historico"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+              title={t("header.history")}
             >
               <History className="w-4.5 h-4.5" />
             </Link>
@@ -149,20 +154,20 @@ function HomePage() {
         {/* Budget Input */}
         {showBudgetInput && (
           <div className="animate-item-enter flex items-center gap-2 mb-4 p-3 rounded-2xl bg-card card-shadow">
-            <span className="text-sm text-muted-foreground">Orçamento:</span>
+            <span className="text-sm text-muted-foreground">{t("budget.label")}</span>
             <input
               type="text"
               inputMode="decimal"
               value={budgetInput || (budget > 0 ? budget.toString() : "")}
               onChange={e => setBudgetInput(e.target.value)}
-              placeholder="R$ 0,00"
+              placeholder={t("budget.placeholder")}
               className="flex-1 h-9 px-3 rounded-xl bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none text-sm font-semibold"
             />
             <button
               onClick={handleSetBudget}
               className="h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-medium"
             >
-              OK
+              {t("budget.ok")}
             </button>
             {budget > 0 && (
               <button
@@ -178,7 +183,7 @@ function HomePage() {
         <ShareSheet
           open={showShare}
           onClose={() => setShowShare(false)}
-          defaultText={formatListAsText(items, total)}
+          defaultText={formatListAsText(items, total, t)}
         />
         <TotalDisplay
           total={total}
@@ -201,14 +206,14 @@ function HomePage() {
                 className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 active:scale-95 transition-all shadow-sm"
               >
                 <ShoppingCart className="w-4 h-4" />
-                Ir para o mercado 🛒
+                {t("mode.go_market")}
               </button>
             ) : (
               <button
                 onClick={handleExitMarket}
                 className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm font-medium hover:bg-accent transition-all"
               >
-                ← Voltar à pré-lista
+                {t("mode.back_prelist")}
               </button>
             )}
 
@@ -217,7 +222,7 @@ function HomePage() {
                 onClick={handleFinish}
                 className="px-4 py-2 rounded-full bg-success text-success-foreground text-sm font-medium hover:opacity-90 active:scale-95 transition-all"
               >
-                Finalizar ✓
+                {t("mode.finish")}
               </button>
             )}
           </div>
@@ -242,7 +247,7 @@ function HomePage() {
         {marketMode && items.length > 0 && (
           <div className="animate-item-enter mb-4 px-4 py-2.5 rounded-2xl bg-primary/5 border border-primary/10">
             <p className="text-xs text-muted-foreground">
-              📝 Preencha preço e quantidade. Marque ✔ ao pegar o item.
+              {t("mode.market_hint")}
             </p>
           </div>
         )}
@@ -270,9 +275,9 @@ function HomePage() {
           marketMode ? (
             <div className="text-center py-16">
               <p className="text-4xl mb-3">🛒</p>
-              <p className="text-muted-foreground text-sm">Nenhum item na lista</p>
+              <p className="text-muted-foreground text-sm">{t("items.empty_market_title")}</p>
               <p className="text-muted-foreground/60 text-xs mt-1">
-                Volte e adicione itens primeiro
+                {t("items.empty_market_sub")}
               </p>
             </div>
           ) : (
@@ -284,8 +289,8 @@ function HomePage() {
         {items.length > 0 && (
           <div className="text-center mt-6">
             <p className="text-xs text-muted-foreground">
-              {items.length} {items.length === 1 ? "item" : "itens"}
-              {marketMode && ` · ${checkedCount} marcados`}
+              {items.length === 1 ? t("items.count_one", { n: items.length }) : t("items.count_other", { n: items.length })}
+              {marketMode && ` · ${t("items.checked", { n: checkedCount })}`}
             </p>
           </div>
         )}

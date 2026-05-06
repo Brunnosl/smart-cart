@@ -3,6 +3,7 @@ import { X, MessageCircle, Copy } from "lucide-react";
 import { shareViaWhatsApp, copyToClipboard } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n";
 
 interface ShareSheetProps {
   open: boolean;
@@ -13,6 +14,7 @@ interface ShareSheetProps {
 export function ShareSheet({ open, onClose, defaultText }: ShareSheetProps) {
   const [text, setText] = useState(defaultText);
   const { vibrate } = useHapticFeedback();
+  const { t } = useT();
 
   useEffect(() => {
     if (open) setText(defaultText);
@@ -29,7 +31,7 @@ export function ShareSheet({ open, onClose, defaultText }: ShareSheetProps) {
   const handleCopy = async () => {
     vibrate(10);
     const ok = await copyToClipboard(text);
-    toast(ok ? "Lista copiada!" : "Não foi possível copiar");
+    toast(ok ? t("share.copied") : t("share.copy_fail"));
     onClose();
   };
 
@@ -44,8 +46,8 @@ export function ShareSheet({ open, onClose, defaultText }: ShareSheetProps) {
       >
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h2 className="text-base font-bold text-foreground">Compartilhar lista</h2>
-            <p className="text-xs text-muted-foreground">Edite o texto antes de enviar</p>
+            <h2 className="text-base font-bold text-foreground">{t("share.title")}</h2>
+            <p className="text-xs text-muted-foreground">{t("share.subtitle")}</p>
           </div>
           <button
             onClick={onClose}
@@ -67,13 +69,13 @@ export function ShareSheet({ open, onClose, defaultText }: ShareSheetProps) {
             onClick={handleCopy}
             className="flex-1 flex items-center justify-center gap-1.5 h-11 rounded-2xl bg-secondary text-secondary-foreground text-sm font-medium hover:bg-accent active:scale-95 transition-all"
           >
-            <Copy className="w-4 h-4" /> Copiar
+            <Copy className="w-4 h-4" /> {t("share.copy")}
           </button>
           <button
             onClick={handleWhats}
             className="flex-1 flex items-center justify-center gap-1.5 h-11 rounded-2xl bg-success text-success-foreground text-sm font-semibold hover:opacity-90 active:scale-95 transition-all"
           >
-            <MessageCircle className="w-4 h-4" /> WhatsApp
+            <MessageCircle className="w-4 h-4" /> {t("share.whatsapp")}
           </button>
         </div>
       </div>
