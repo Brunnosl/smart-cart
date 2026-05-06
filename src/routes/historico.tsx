@@ -193,7 +193,7 @@ function HistoricoPage() {
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
                     >
                       <Trash2 className="w-3 h-3" />
-                      Excluir
+                      {t("history.delete")}
                     </button>
                   </div>
                 </div>
@@ -205,9 +205,9 @@ function HistoricoPage() {
         {history.length === 0 && (
           <div className="text-center py-16">
             <p className="text-4xl mb-3">📋</p>
-            <p className="text-muted-foreground text-sm">Nenhuma compra finalizada ainda</p>
+            <p className="text-muted-foreground text-sm">{t("history.empty_title")}</p>
             <p className="text-muted-foreground/60 text-xs mt-1">
-              Finalize uma compra no Modo Mercado
+              {t("history.empty_sub")}
             </p>
           </div>
         )}
@@ -218,18 +218,19 @@ function HistoricoPage() {
 
 function PriceHistoryPanel({ name }: { name: string }) {
   const stats = getItemPriceStats(name);
+  const { t, lang } = useT();
 
   if (!stats) {
     return (
       <div className="px-4 pb-3">
-        <p className="text-xs text-muted-foreground italic">Sem dados de preço anteriores</p>
+        <p className="text-xs text-muted-foreground italic">{t("history.price.none")}</p>
       </div>
     );
   }
 
   const formatDateShort = (iso: string) => {
     const d = new Date(iso);
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+    return d.toLocaleDateString(getDateLocale(lang), { day: "2-digit", month: "short" });
   };
 
   const lastRecords = stats.records.slice(-5).reverse();
@@ -239,40 +240,37 @@ function PriceHistoryPanel({ name }: { name: string }) {
 
   return (
     <div className="animate-item-enter mx-4 mb-3 p-3 rounded-xl bg-secondary/50 space-y-2">
-      <p className="text-xs font-semibold text-foreground">📊 Histórico de preços</p>
+      <p className="text-xs font-semibold text-foreground">{t("history.price.title")}</p>
 
-      {/* Stats row */}
       <div className="flex gap-3">
         <div className="flex-1 text-center">
-          <p className="text-xs text-muted-foreground">Média</p>
+          <p className="text-xs text-muted-foreground">{t("history.price.avg")}</p>
           <p className="text-sm font-bold text-foreground">
             R$ {stats.avg.toFixed(2).replace(".", ",")}
           </p>
         </div>
         <div className="flex-1 text-center">
-          <p className="text-xs text-success">Menor</p>
+          <p className="text-xs text-success">{t("history.price.min")}</p>
           <p className="text-sm font-bold text-success">
             R$ {stats.min.toFixed(2).replace(".", ",")}
           </p>
         </div>
         <div className="flex-1 text-center">
-          <p className="text-xs text-destructive">Maior</p>
+          <p className="text-xs text-destructive">{t("history.price.max")}</p>
           <p className="text-sm font-bold text-destructive">
             R$ {stats.max.toFixed(2).replace(".", ",")}
           </p>
         </div>
       </div>
 
-      {/* Trend insight */}
       {trend !== 0 && (
         <div className={`text-xs font-medium px-2 py-1 rounded-lg ${
           trend > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"
         }`}>
-          {trend > 0 ? "📈 O preço subiu 😬" : "📉 O preço caiu! 💰"}
+          {trend > 0 ? t("history.price.up") : t("history.price.down")}
         </div>
       )}
 
-      {/* Recent prices */}
       <div className="space-y-1">
         {lastRecords.map((r, i) => (
           <div key={i} className="flex justify-between items-center text-xs gap-2">
