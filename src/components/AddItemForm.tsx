@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Plus } from "lucide-react";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { CATEGORIES, type ItemCategory } from "@/lib/categories";
+import { useT } from "@/lib/i18n";
 
 interface AddItemFormProps {
   onAdd: (name: string, price: number | null, category?: ItemCategory) => void;
@@ -15,6 +16,7 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
   const [showCategories, setShowCategories] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const { vibrate } = useHapticFeedback();
+  const { t } = useT();
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -43,7 +45,7 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
           type="button"
           onClick={() => setShowCategories(!showCategories)}
           className="h-12 w-12 rounded-2xl bg-card card-shadow flex items-center justify-center shrink-0 text-lg hover:scale-105 active:scale-95 transition-transform"
-          title="Categoria"
+          title={t("add.category")}
         >
           {selectedCat.emoji}
         </button>
@@ -53,7 +55,7 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Adicionar item..."
+            placeholder={t("add.placeholder")}
             className="flex-1 min-w-0 h-12 px-4 rounded-2xl bg-card card-shadow border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow text-base"
           />
           {!marketMode && (
@@ -90,7 +92,7 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
               }`}
             >
               <span>{cat.emoji}</span>
-              {cat.label}
+              {t(`cat.${cat.id}`)}
             </button>
           ))}
         </div>

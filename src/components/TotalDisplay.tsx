@@ -1,3 +1,5 @@
+import { useT } from "@/lib/i18n";
+
 interface TotalDisplayProps {
   total: number;
   budget: number;
@@ -6,6 +8,8 @@ interface TotalDisplayProps {
 }
 
 export function TotalDisplay({ total, budget, overBudget, budgetPercent }: TotalDisplayProps) {
+  const { t } = useT();
+
   const getBudgetColor = () => {
     if (budgetPercent >= 100) return "bg-destructive";
     if (budgetPercent >= 75) return "bg-warning";
@@ -13,9 +17,9 @@ export function TotalDisplay({ total, budget, overBudget, budgetPercent }: Total
   };
 
   const getBudgetMessage = () => {
-    if (budgetPercent >= 100) return "Passou do orçamento 😬";
-    if (budgetPercent >= 85) return "Tá chegando no limite 👀";
-    if (budgetPercent >= 70) return "Atenção ao orçamento";
+    if (budgetPercent >= 100) return t("budget.over");
+    if (budgetPercent >= 85) return t("budget.almost");
+    if (budgetPercent >= 70) return t("budget.warn");
     return null;
   };
 
@@ -28,7 +32,7 @@ export function TotalDisplay({ total, budget, overBudget, budgetPercent }: Total
   return (
     <div className="text-center py-6">
       <p className="text-sm font-medium text-muted-foreground tracking-wide uppercase mb-1">
-        Total
+        {t("total.label")}
       </p>
       <p className={`text-5xl font-bold tracking-tight transition-colors duration-300 ${totalColor}`}>
         R$ {total.toFixed(2).replace(".", ",")}
@@ -44,7 +48,7 @@ export function TotalDisplay({ total, budget, overBudget, budgetPercent }: Total
           </div>
           <div className="flex justify-between mt-1.5">
             <span className="text-xs text-muted-foreground">
-              {budgetPercent.toFixed(0)}% do orçamento
+              {t("budget.percent", { p: budgetPercent.toFixed(0) })}
             </span>
             <span className="text-xs text-muted-foreground">
               R$ {budget.toFixed(2).replace(".", ",")}
