@@ -11,11 +11,13 @@ import { EmptyPreList } from "@/components/EmptyPreList";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { MarketBar } from "@/components/MarketBar";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { useTheme } from "@/hooks/use-theme";
 import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
+import { useT } from "@/lib/i18n";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -42,6 +44,7 @@ function HomePage() {
   } = useShoppingList();
 
   const { dark, toggle: toggleTheme } = useTheme();
+  const { t } = useT();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
