@@ -139,6 +139,21 @@ const dictionaries: Record<Lang, Dict> = {
     "header.share": "Share list",
     "header.history": "History",
     "header.language": "Language",
+    "header.settings": "Settings",
+
+    "app.tagline": "Shop with control",
+
+    "settings.title": "Settings",
+    "settings.language": "App language",
+    "settings.language.desc": "Choose the interface language",
+    "settings.theme": "Appearance",
+    "settings.theme.desc": "Toggle between light and dark",
+    "settings.about": "About",
+    "settings.version": "Version",
+
+    "nf.title": "Page not found",
+    "nf.desc": "The page you're looking for doesn't exist or has been moved.",
+    "nf.home": "Go home",
 
     "budget.label": "Budget:",
     "budget.placeholder": "$ 0.00",
