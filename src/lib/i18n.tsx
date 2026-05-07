@@ -25,6 +25,21 @@ const dictionaries: Record<Lang, Dict> = {
     "header.share": "Compartilhar lista",
     "header.history": "Histórico",
     "header.language": "Idioma",
+    "header.settings": "Configurações",
+
+    "app.tagline": "Compras com controle",
+
+    "settings.title": "Configurações",
+    "settings.language": "Idioma do app",
+    "settings.language.desc": "Selecione o idioma da interface",
+    "settings.theme": "Aparência",
+    "settings.theme.desc": "Alterne entre claro e escuro",
+    "settings.about": "Sobre",
+    "settings.version": "Versão",
+
+    "nf.title": "Página não encontrada",
+    "nf.desc": "A página que você procura não existe ou foi movida.",
+    "nf.home": "Voltar ao início",
 
     "budget.label": "Orçamento:",
     "budget.placeholder": "R$ 0,00",
@@ -124,6 +139,21 @@ const dictionaries: Record<Lang, Dict> = {
     "header.share": "Share list",
     "header.history": "History",
     "header.language": "Language",
+    "header.settings": "Settings",
+
+    "app.tagline": "Shop with control",
+
+    "settings.title": "Settings",
+    "settings.language": "App language",
+    "settings.language.desc": "Choose the interface language",
+    "settings.theme": "Appearance",
+    "settings.theme.desc": "Toggle between light and dark",
+    "settings.about": "About",
+    "settings.version": "Version",
+
+    "nf.title": "Page not found",
+    "nf.desc": "The page you're looking for doesn't exist or has been moved.",
+    "nf.home": "Go home",
 
     "budget.label": "Budget:",
     "budget.placeholder": "$ 0.00",
@@ -223,6 +253,21 @@ const dictionaries: Record<Lang, Dict> = {
     "header.share": "Compartir lista",
     "header.history": "Historial",
     "header.language": "Idioma",
+    "header.settings": "Ajustes",
+
+    "app.tagline": "Compras con control",
+
+    "settings.title": "Ajustes",
+    "settings.language": "Idioma de la app",
+    "settings.language.desc": "Elige el idioma de la interfaz",
+    "settings.theme": "Apariencia",
+    "settings.theme.desc": "Alterna entre claro y oscuro",
+    "settings.about": "Acerca de",
+    "settings.version": "Versión",
+
+    "nf.title": "Página no encontrada",
+    "nf.desc": "La página que buscas no existe o fue movida.",
+    "nf.home": "Volver al inicio",
 
     "budget.label": "Presupuesto:",
     "budget.placeholder": "$ 0,00",
