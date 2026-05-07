@@ -25,6 +25,21 @@ const dictionaries: Record<Lang, Dict> = {
     "header.share": "Compartilhar lista",
     "header.history": "Histórico",
     "header.language": "Idioma",
+    "header.settings": "Configurações",
+
+    "app.tagline": "Compras com controle",
+
+    "settings.title": "Configurações",
+    "settings.language": "Idioma do app",
+    "settings.language.desc": "Selecione o idioma da interface",
+    "settings.theme": "Aparência",
+    "settings.theme.desc": "Alterne entre claro e escuro",
+    "settings.about": "Sobre",
+    "settings.version": "Versão",
+
+    "nf.title": "Página não encontrada",
+    "nf.desc": "A página que você procura não existe ou foi movida.",
+    "nf.home": "Voltar ao início",
 
     "budget.label": "Orçamento:",
     "budget.placeholder": "R$ 0,00",
