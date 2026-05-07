@@ -129,7 +129,7 @@ function HomePage() {
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
               title={t("header.budget")}
             >
-              <Settings className="w-4.5 h-4.5" />
+              <Wallet className="w-4.5 h-4.5" />
             </button>
             <button
               onClick={openShare}
@@ -145,6 +145,13 @@ function HomePage() {
               title={t("header.history")}
             >
               <History className="w-4.5 h-4.5" />
+            </Link>
+            <Link
+              to="/configuracoes"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+              title={t("header.settings")}
+            >
+              <Settings className="w-4.5 h-4.5" />
             </Link>
           </div>
         </header>
