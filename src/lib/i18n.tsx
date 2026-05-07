@@ -391,9 +391,32 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, [lang]);
 
+  // Sync language across tabs / windows / PWA instances
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === LANG_KEY && e.newValue && e.newValue !== lang && dictionaries[e.newValue as Lang]) {
+        setLangState(e.newValue as Lang);
+      }
+    };
+    const onCustom = (e: Event) => {
+      const detail = (e as CustomEvent<Lang>).detail;
+      if (detail && detail !== lang && dictionaries[detail]) setLangState(detail);
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("lang-change", onCustom as EventListener);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("lang-change", onCustom as EventListener);
+    };
+  }, [lang]);
+
   const setLang = (l: Lang) => {
     setLangState(l);
     try { localStorage.setItem(LANG_KEY, l); } catch {}
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("lang-change", { detail: l }));
+    }
   };
 
   const t = (key: string, vars?: Record<string, string | number>) => {
