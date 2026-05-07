@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Settings, ShoppingCart, History, X, Moon, Sun, Share2 } from "lucide-react";
+import { Settings, ShoppingCart, History, X, Moon, Sun, Share2, Wallet } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
