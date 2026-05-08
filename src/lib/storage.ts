@@ -30,6 +30,12 @@ const PRICE_HISTORY_KEY = "lista-inteligente-price-history";
 const MARKET_KEY = "lista-inteligente-current-market";
 const MARKETS_KEY = "lista-inteligente-markets";
 
+function emitChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("local-data-changed"));
+  }
+}
+
 // --- Items ---
 export function loadItems(): ShoppingItem[] {
   if (typeof window === "undefined") return [];
