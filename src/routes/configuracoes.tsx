@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Moon, Sun, Globe } from "lucide-react";
+import { ArrowLeft, Check, Moon, Sun, Globe, Cloud, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { LANGUAGES, useT, type Lang } from "@/lib/i18n";
 import { useTheme } from "@/hooks/use-theme";
 import { useHapticFeedback } from "@/hooks/use-haptic";
+import { useAuth } from "@/hooks/use-auth";
+import { useCloudSync } from "@/hooks/use-cloud-sync";
 
 export const Route = createFileRoute("/configuracoes")({
   component: SettingsPage,
