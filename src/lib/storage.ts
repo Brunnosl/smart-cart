@@ -49,6 +49,7 @@ export function loadItems(): ShoppingItem[] {
 export function saveItems(items: ShoppingItem[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
+  emitChange();
 }
 
 // --- History ---
@@ -63,6 +64,7 @@ export function loadHistory(): ShoppingList[] {
 export function saveHistory(history: ShoppingList[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  emitChange();
 }
 
 // --- Budget ---
@@ -77,6 +79,7 @@ export function loadBudget(): number {
 export function saveBudget(budget: number) {
   if (typeof window === "undefined") return;
   localStorage.setItem(BUDGET_KEY, String(budget));
+  emitChange();
 }
 
 // --- Frequency ---
@@ -91,6 +94,7 @@ export function loadFrequency(): Record<string, number> {
 export function saveFrequency(freq: Record<string, number>) {
   if (typeof window === "undefined") return;
   localStorage.setItem(FREQUENCY_KEY, JSON.stringify(freq));
+  emitChange();
 }
 
 export function recordItemFrequency(name: string) {
@@ -122,6 +126,7 @@ export function loadPriceHistory(): Record<string, PriceRecord[]> {
 export function savePriceHistory(history: Record<string, PriceRecord[]>) {
   if (typeof window === "undefined") return;
   localStorage.setItem(PRICE_HISTORY_KEY, JSON.stringify(history));
+  emitChange();
 }
 
 export function recordPrice(name: string, price: number, quantity: number, market?: string) {
@@ -147,11 +152,13 @@ export function loadCurrentMarket(): string {
 export function saveCurrentMarket(name: string) {
   if (typeof window === "undefined") return;
   localStorage.setItem(MARKET_KEY, name);
+  emitChange();
   if (name.trim()) {
     const list = loadMarkets();
     const norm = name.trim();
     const next = [norm, ...list.filter(m => m.toLowerCase() !== norm.toLowerCase())].slice(0, 10);
     localStorage.setItem(MARKETS_KEY, JSON.stringify(next));
+    emitChange();
   }
 }
 export function loadMarkets(): string[] {
@@ -238,4 +245,5 @@ export function finishShopping(items: ShoppingItem[], market?: string) {
 
   saveItems([]);
   if (typeof window !== "undefined") localStorage.removeItem(MARKET_KEY);
+  emitChange();
 }
