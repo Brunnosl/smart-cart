@@ -131,11 +131,11 @@ export function useCloudSync() {
         if (!firstSyncDone) {
           // Merge local → cloud
           const merged = {
-            items: mergeArraysById(local.items, data.items || []),
-            history: mergeArraysById(local.history, data.history || []),
+            items: mergeArraysById(local.items as any[], (data.items as any[]) || []),
+            history: mergeArraysById(local.history as any[], (data.history as any[]) || []),
             price_history: mergePriceHistory(data.price_history, local.price_history),
-            frequency: mergeFreq(data.frequency, local.frequency),
-            markets: mergeMarkets(local.markets, data.markets || []),
+            frequency: mergeFreq(data.frequency as any, local.frequency as any),
+            markets: mergeMarkets(local.markets as string[], (data.markets as string[]) || []),
             current_market: local.current_market || data.current_market || null,
             budget: local.budget || Number(data.budget) || 0,
             lang: local.lang || data.lang || "pt",
