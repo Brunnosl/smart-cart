@@ -20,6 +20,8 @@ function SettingsPage() {
   const { t, lang, setLang } = useT();
   const { dark, toggle } = useTheme();
   const { vibrate } = useHapticFeedback();
+  const { user, signOut } = useAuth();
+  const { syncing } = useCloudSync();
 
   return (
     <div className="min-h-screen bg-background">
