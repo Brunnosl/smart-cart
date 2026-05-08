@@ -1,5 +1,7 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { I18nProvider, useT } from "@/lib/i18n";
+import { CloudSyncBridge } from "@/components/CloudSyncBridge";
+import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
 
@@ -113,7 +115,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <I18nProvider>
+      <CloudSyncBridge />
       <Outlet />
+      <Toaster />
     </I18nProvider>
   );
 }

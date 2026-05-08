@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Moon, Sun, Globe } from "lucide-react";
+import { ArrowLeft, Check, Moon, Sun, Globe, Cloud, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { LANGUAGES, useT, type Lang } from "@/lib/i18n";
 import { useTheme } from "@/hooks/use-theme";
 import { useHapticFeedback } from "@/hooks/use-haptic";
+import { useAuth } from "@/hooks/use-auth";
+import { useCloudSync } from "@/hooks/use-cloud-sync";
 
 export const Route = createFileRoute("/configuracoes")({
   component: SettingsPage,
@@ -18,6 +20,8 @@ function SettingsPage() {
   const { t, lang, setLang } = useT();
   const { dark, toggle } = useTheme();
   const { vibrate } = useHapticFeedback();
+  const { user, signOut } = useAuth();
+  const { syncing } = useCloudSync();
 
   return (
     <div className="min-h-screen bg-background">
@@ -31,6 +35,47 @@ function SettingsPage() {
           </Link>
           <h1 className="text-xl font-bold text-foreground">{t("settings.title")}</h1>
         </header>
+
+        {/* Account & Sync */}
+        <section className="animate-item-enter mb-5 p-4 rounded-2xl bg-card card-shadow">
+          <div className="flex items-center gap-2 mb-1">
+            <Cloud className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-bold text-foreground">{t("settings.account")}</h2>
+          </div>
+          <p className="text-xs text-muted-foreground mb-3">{t("settings.account.desc")}</p>
+          {user ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-secondary/50">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
+                  <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                    {syncing ? (
+                      <><RefreshCw className="w-3 h-3 animate-spin" />{t("settings.syncing")}</>
+                    ) : (
+                      <><Check className="w-3 h-3 text-success" />{t("settings.synced")}</>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => { signOut(); vibrate(10); }}
+                className="w-full flex items-center gap-3 px-3 py-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors text-sm text-foreground font-medium"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="flex-1 text-left">{t("settings.signout")}</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => vibrate(10)}
+              className="w-full flex items-center gap-3 px-3 py-3 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity text-sm font-semibold"
+            >
+              <LogIn className="w-4 h-4" />
+              <span className="flex-1 text-left">{t("settings.signin")}</span>
+            </Link>
+          )}
+        </section>
 
         {/* Language section */}
         <section className="animate-item-enter mb-5 p-4 rounded-2xl bg-card card-shadow">

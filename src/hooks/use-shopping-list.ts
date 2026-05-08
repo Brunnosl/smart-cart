@@ -16,6 +16,12 @@ export function useShoppingList() {
     setItems(loadItems());
     setBudgetState(loadBudget());
     setLoaded(true);
+    const reload = () => {
+      setItems(loadItems());
+      setBudgetState(loadBudget());
+    };
+    window.addEventListener("cloud-sync-applied", reload);
+    return () => window.removeEventListener("cloud-sync-applied", reload);
   }, []);
 
   useEffect(() => {
