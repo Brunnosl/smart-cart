@@ -10,10 +10,19 @@ export const Route = createFileRoute("/historico")({
   head: () => ({
     meta: [
       { title: "Histórico — Lista Inteligente" },
-      { name: "description", content: "Veja seu histórico de compras, compare preços e acompanhe seus gastos." },
+      { name: "description", content: "Veja seu histórico de compras finalizadas, compare preços por item e mercado, e acompanhe a média e o total dos seus gastos." },
+      { property: "og:title", content: "Histórico de compras — Lista Inteligente" },
+      { property: "og:description", content: "Histórico de compras finalizadas, comparação de preços por mercado, gasto médio e total." },
+      { property: "og:url", content: "https://cartsmart.lovable.app/historico" },
+      { name: "twitter:title", content: "Histórico de compras — Lista Inteligente" },
+      { name: "twitter:description", content: "Histórico de compras finalizadas, comparação de preços por mercado, gasto médio e total." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://cartsmart.lovable.app/historico" },
     ],
   }),
 });
+
 
 function HistoricoPage() {
   const [history, setHistory] = useState<ShoppingList[]>([]);
@@ -53,10 +62,12 @@ function HistoricoPage() {
         <header className="flex items-center gap-3 pt-6 pb-6">
           <Link
             to="/"
+            aria-label={t("nav.back_home")}
             className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
+
           <h1 className="text-xl font-bold text-foreground">{t("history.title")}</h1>
         </header>
 

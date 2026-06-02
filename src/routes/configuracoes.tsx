@@ -11,10 +11,19 @@ export const Route = createFileRoute("/configuracoes")({
   head: () => ({
     meta: [
       { title: "Configurações — Lista Inteligente" },
-      { name: "description", content: "Ajuste o idioma e a aparência do app." },
+      { name: "description", content: "Ajuste o idioma (PT/EN/ES), escolha o tema claro ou escuro e gerencie sua conta e sincronização entre dispositivos no Lista Inteligente." },
+      { property: "og:title", content: "Configurações — Lista Inteligente" },
+      { property: "og:description", content: "Ajuste o idioma, escolha o tema e gerencie sua conta e sincronização no Lista Inteligente." },
+      { property: "og:url", content: "https://cartsmart.lovable.app/configuracoes" },
+      { name: "twitter:title", content: "Configurações — Lista Inteligente" },
+      { name: "twitter:description", content: "Ajuste o idioma, escolha o tema e gerencie sua conta e sincronização no Lista Inteligente." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://cartsmart.lovable.app/configuracoes" },
     ],
   }),
 });
+
 
 function SettingsPage() {
   const { t, lang, setLang } = useT();
@@ -29,10 +38,12 @@ function SettingsPage() {
         <header className="flex items-center gap-3 pt-6 pb-6">
           <Link
             to="/"
+            aria-label={t("nav.back_home")}
             className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
+
           <h1 className="text-xl font-bold text-foreground">{t("settings.title")}</h1>
         </header>
 
