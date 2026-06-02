@@ -215,7 +215,9 @@ function HistoricoPage() {
               )}
             </div>
           ))}
-        </div>
+          </div>
+        </section>
+
 
         {history.length === 0 && (
           <div className="text-center py-16">
