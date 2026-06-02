@@ -46,9 +46,11 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
           onClick={() => setShowCategories(!showCategories)}
           className="h-12 w-12 rounded-2xl bg-card card-shadow flex items-center justify-center shrink-0 text-lg hover:scale-105 active:scale-95 transition-transform"
           title={t("add.category")}
+          aria-label={t("add.category")}
         >
           {selectedCat.emoji}
         </button>
+
         <div className="flex-1 flex gap-2 min-w-0">
           <input
             ref={nameRef}
@@ -72,10 +74,12 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
         <button
           type="submit"
           disabled={!name.trim()}
+          aria-label={t("add.submit")}
           className="h-12 w-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:scale-100"
         >
           <Plus className="w-5 h-5" />
         </button>
+
       </form>
 
       {showCategories && (

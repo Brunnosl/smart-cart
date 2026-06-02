@@ -135,6 +135,8 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
         <div className="flex items-center gap-3 px-4 pt-3.5 pb-2">
           <button
             onClick={handleCheck}
+            aria-label={item.checked ? t("card.uncheck") : t("card.check")}
+            aria-pressed={item.checked}
             className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 ${
               item.checked
                 ? "bg-success border-success"
@@ -143,6 +145,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
           >
             {item.checked && <Check className="w-4 h-4 text-success-foreground" />}
           </button>
+
 
           <span className="text-base shrink-0" title={t(`cat.${cat.id}`)}>{cat.emoji}</span>
 
@@ -170,6 +173,7 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
             <div className="flex items-center gap-1 bg-secondary rounded-xl px-1">
               <button
                 onClick={() => handleQuantityChange(-1)}
+                aria-label={t("card.qty_minus")}
                 className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors"
               >
                 <Minus className="w-3.5 h-3.5" />
@@ -179,10 +183,12 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
               </span>
               <button
                 onClick={() => handleQuantityChange(1)}
+                aria-label={t("card.qty_plus")}
                 className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
+
             </div>
 
             {/* Price input */}
@@ -234,16 +240,19 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
       <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         <button
           onClick={() => setEditing(true)}
+          aria-label={t("card.edit")}
           className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all shrink-0"
         >
           <Pencil className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={() => { vibrate(10); onRemove(item.id); }}
+          aria-label={t("card.delete")}
           className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all shrink-0"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
+
       </div>
     </div>
   );
