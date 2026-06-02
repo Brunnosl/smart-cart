@@ -73,7 +73,8 @@ function HistoricoPage() {
 
         {/* Summary stats */}
         {history.length > 0 && (
-          <div className="animate-item-enter grid grid-cols-2 gap-3 mb-6">
+          <section aria-labelledby="hist-summary" className="animate-item-enter grid grid-cols-2 gap-3 mb-6">
+            <h2 id="hist-summary" className="sr-only">{t("history.summary")}</h2>
             <div className="p-4 rounded-2xl bg-card card-shadow">
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
@@ -101,11 +102,14 @@ function HistoricoPage() {
                 {history.length === 1 ? t("history.count_one", { n: history.length }) : t("history.count_other", { n: history.length })}
               </p>
             </div>
-          </div>
+          </section>
         )}
 
         {/* History list */}
-        <div className="space-y-3">
+        <section aria-labelledby="hist-list">
+          <h2 id="hist-list" className="sr-only">{t("history.lists")}</h2>
+          <div className="space-y-3">
+
           {history.map((list) => (
             <div
               key={list.id}
