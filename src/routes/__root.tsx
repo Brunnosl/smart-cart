@@ -35,8 +35,6 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" },
-      { title: "smart cart — Compras com controle" },
-      { name: "description", content: "Sua lista de compras inteligente. Soma automática, controle de orçamento e sugestões." },
       { name: "author", content: "Lista Inteligente" },
       { name: "theme-color", content: "#6d4ad9", media: "(prefers-color-scheme: light)" },
       { name: "theme-color", content: "#1a1226", media: "(prefers-color-scheme: dark)" },
@@ -45,14 +43,9 @@ export const Route = createRootRoute({
       { name: "apple-mobile-web-app-title", content: "Lista" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "format-detection", content: "telephone=no" },
-      { property: "og:title", content: "smart cart — Compras com controle" },
-      { property: "og:description", content: "Sua lista de compras inteligente. Soma automática, controle de orçamento e sugestões." },
+      { property: "og:site_name", content: "Lista Inteligente" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/WWI8LjhW1HRszyoHTQkgzrhFjFg2/social-images/social-1777940986232-ChatGPT_Image_4_de_mai._de_2026,_21_29_34.webp" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/WWI8LjhW1HRszyoHTQkgzrhFjFg2/social-images/social-1777940986232-ChatGPT_Image_4_de_mai._de_2026,_21_29_34.webp" },
-      { name: "twitter:title", content: "smart cart — Compras com controle" },
-      { name: "twitter:description", content: "Sua lista de compras inteligente. Soma automática, controle de orçamento e sugestões." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -62,11 +55,26 @@ export const Route = createRootRoute({
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
     ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Lista Inteligente",
+          alternateName: "smart cart",
+          url: "https://cartsmart.lovable.app",
+          description:
+            "Lista de compras inteligente (PWA) que soma valores, controla orçamento e sugere itens com base no histórico.",
+        }),
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
 });
+
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
@@ -116,8 +124,11 @@ function RootComponent() {
   return (
     <I18nProvider>
       <CloudSyncBridge />
-      <Outlet />
+      <main>
+        <Outlet />
+      </main>
       <Toaster />
     </I18nProvider>
   );
 }
+
