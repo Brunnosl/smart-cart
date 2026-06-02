@@ -215,9 +215,11 @@ function HomePage() {
         />
 
         {/* Add Item */}
-        <div className="mb-4">
+        <section aria-labelledby="section-add" className="mb-4">
+          <h2 id="section-add" className="sr-only">{t("section.add")}</h2>
           <AddItemForm onAdd={addItem} marketMode={marketMode} />
-        </div>
+        </section>
+
 
         {/* Mode Toggle & Actions */}
         {items.length > 0 && (
@@ -275,23 +277,27 @@ function HomePage() {
         )}
 
         {/* Items List */}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-            <div className="space-y-2">
-              {items.map(item => (
-                <SortableItem key={item.id} id={item.id} disabled={marketMode}>
-                  <ShoppingItemCard
-                    item={item}
-                    onToggle={toggleItem}
-                    onRemove={removeItem}
-                    onUpdate={updateItem}
-                    marketMode={marketMode}
-                  />
-                </SortableItem>
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
+        <section aria-labelledby="section-items">
+          <h2 id="section-items" className="sr-only">{t("section.items")}</h2>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-2">
+                {items.map(item => (
+                  <SortableItem key={item.id} id={item.id} disabled={marketMode}>
+                    <ShoppingItemCard
+                      item={item}
+                      onToggle={toggleItem}
+                      onRemove={removeItem}
+                      onUpdate={updateItem}
+                      marketMode={marketMode}
+                    />
+                  </SortableItem>
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        </section>
+
 
         {items.length === 0 && (
           marketMode ? (
