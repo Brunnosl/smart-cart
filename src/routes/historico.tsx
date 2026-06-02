@@ -10,10 +10,19 @@ export const Route = createFileRoute("/historico")({
   head: () => ({
     meta: [
       { title: "Histórico — Lista Inteligente" },
-      { name: "description", content: "Veja seu histórico de compras, compare preços e acompanhe seus gastos." },
+      { name: "description", content: "Veja seu histórico de compras finalizadas, compare preços por item e mercado, e acompanhe a média e o total dos seus gastos." },
+      { property: "og:title", content: "Histórico de compras — Lista Inteligente" },
+      { property: "og:description", content: "Histórico de compras finalizadas, comparação de preços por mercado, gasto médio e total." },
+      { property: "og:url", content: "https://cartsmart.lovable.app/historico" },
+      { name: "twitter:title", content: "Histórico de compras — Lista Inteligente" },
+      { name: "twitter:description", content: "Histórico de compras finalizadas, comparação de preços por mercado, gasto médio e total." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://cartsmart.lovable.app/historico" },
     ],
   }),
 });
+
 
 function HistoricoPage() {
   const [history, setHistory] = useState<ShoppingList[]>([]);
@@ -53,16 +62,19 @@ function HistoricoPage() {
         <header className="flex items-center gap-3 pt-6 pb-6">
           <Link
             to="/"
+            aria-label={t("nav.back_home")}
             className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
+
           <h1 className="text-xl font-bold text-foreground">{t("history.title")}</h1>
         </header>
 
         {/* Summary stats */}
         {history.length > 0 && (
-          <div className="animate-item-enter grid grid-cols-2 gap-3 mb-6">
+          <section aria-labelledby="hist-summary" className="animate-item-enter grid grid-cols-2 gap-3 mb-6">
+            <h2 id="hist-summary" className="sr-only">{t("history.summary")}</h2>
             <div className="p-4 rounded-2xl bg-card card-shadow">
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
@@ -90,11 +102,14 @@ function HistoricoPage() {
                 {history.length === 1 ? t("history.count_one", { n: history.length }) : t("history.count_other", { n: history.length })}
               </p>
             </div>
-          </div>
+          </section>
         )}
 
         {/* History list */}
-        <div className="space-y-3">
+        <section aria-labelledby="hist-list">
+          <h2 id="hist-list" className="sr-only">{t("history.lists")}</h2>
+          <div className="space-y-3">
+
           {history.map((list) => (
             <div
               key={list.id}
@@ -200,7 +215,9 @@ function HistoricoPage() {
               )}
             </div>
           ))}
-        </div>
+          </div>
+        </section>
+
 
         {history.length === 0 && (
           <div className="text-center py-16">

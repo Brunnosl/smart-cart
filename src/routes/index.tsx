@@ -30,11 +30,20 @@ export const Route = createFileRoute("/")({
   component: HomePage,
   head: () => ({
     meta: [
-      { title: "Lista Inteligente — Sua lista de compras" },
-      { name: "description", content: "Lista de compras inteligente que soma valores, controla orçamento e sugere itens automaticamente." },
+      { title: "Lista Inteligente — Sua lista de compras com controle" },
+      { name: "description", content: "Lista de compras inteligente que soma valores, controla orçamento, sugere itens e mostra histórico de preços por mercado. Funciona offline." },
+      { property: "og:title", content: "Lista Inteligente — Sua lista de compras com controle" },
+      { property: "og:description", content: "Lista de compras inteligente que soma valores, controla orçamento, sugere itens e mostra histórico de preços por mercado. Funciona offline." },
+      { property: "og:url", content: "https://cartsmart.lovable.app/" },
+      { name: "twitter:title", content: "Lista Inteligente — Sua lista de compras com controle" },
+      { name: "twitter:description", content: "Lista de compras inteligente que soma valores, controla orçamento, sugere itens e mostra histórico de preços por mercado." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://cartsmart.lovable.app/" },
     ],
   }),
 });
+
 
 function HomePage() {
   const {
@@ -113,13 +122,14 @@ function HomePage() {
         {/* Header */}
         <header className="flex items-center justify-between pt-6 pb-2">
           <h1 className="text-xl font-bold text-foreground">
-            {marketMode ? t("app.market_mode") : t("app.title")}
+            {marketMode ? t("app.market_mode") : `${t("app.title")} — ${t("app.tagline")}`}
           </h1>
           <div className="flex items-center gap-1">
             <button
               onClick={() => { toggleTheme(); vibrate(10); }}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
               title={dark ? t("header.theme.light") : t("header.theme.dark")}
+              aria-label={dark ? t("header.theme.light") : t("header.theme.dark")}
             >
               {dark ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
             </button>
@@ -128,6 +138,7 @@ function HomePage() {
               onClick={() => setShowBudgetInput(!showBudgetInput)}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
               title={t("header.budget")}
+              aria-label={t("header.budget")}
             >
               <Wallet className="w-4.5 h-4.5" />
             </button>
@@ -136,6 +147,7 @@ function HomePage() {
               disabled={items.length === 0}
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
               title={t("header.share")}
+              aria-label={t("header.share")}
             >
               <Share2 className="w-4.5 h-4.5" />
             </button>
@@ -143,6 +155,7 @@ function HomePage() {
               to="/historico"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
               title={t("header.history")}
+              aria-label={t("header.history")}
             >
               <History className="w-4.5 h-4.5" />
             </Link>
@@ -150,11 +163,13 @@ function HomePage() {
               to="/configuracoes"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
               title={t("header.settings")}
+              aria-label={t("header.settings")}
             >
               <Settings className="w-4.5 h-4.5" />
             </Link>
           </div>
         </header>
+
 
         <OfflineBanner />
 
@@ -200,9 +215,11 @@ function HomePage() {
         />
 
         {/* Add Item */}
-        <div className="mb-4">
+        <section aria-labelledby="section-add" className="mb-4">
+          <h2 id="section-add" className="sr-only">{t("section.add")}</h2>
           <AddItemForm onAdd={addItem} marketMode={marketMode} />
-        </div>
+        </section>
+
 
         {/* Mode Toggle & Actions */}
         {items.length > 0 && (
@@ -260,23 +277,27 @@ function HomePage() {
         )}
 
         {/* Items List */}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-            <div className="space-y-2">
-              {items.map(item => (
-                <SortableItem key={item.id} id={item.id} disabled={marketMode}>
-                  <ShoppingItemCard
-                    item={item}
-                    onToggle={toggleItem}
-                    onRemove={removeItem}
-                    onUpdate={updateItem}
-                    marketMode={marketMode}
-                  />
-                </SortableItem>
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
+        <section aria-labelledby="section-items">
+          <h2 id="section-items" className="sr-only">{t("section.items")}</h2>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-2">
+                {items.map(item => (
+                  <SortableItem key={item.id} id={item.id} disabled={marketMode}>
+                    <ShoppingItemCard
+                      item={item}
+                      onToggle={toggleItem}
+                      onRemove={removeItem}
+                      onUpdate={updateItem}
+                      marketMode={marketMode}
+                    />
+                  </SortableItem>
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        </section>
+
 
         {items.length === 0 && (
           marketMode ? (
