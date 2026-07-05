@@ -20,10 +20,16 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { t } = useT();
   const navigate = useNavigate();
+  const { user, ready } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (ready && user) navigate({ to: "/" });
+  }, [ready, user, navigate]);
+
 
   const mapError = (msg: string): string => {
     const m = msg.toLowerCase();
