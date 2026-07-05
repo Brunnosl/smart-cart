@@ -129,20 +129,25 @@ function LoginPage() {
             <input
               type="password"
               required
-              minLength={6}
+              minLength={mode === "signup" ? 8 : 6}
               placeholder={t("auth.password")}
               value={password}
               onChange={e => setPassword(e.target.value)}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
               className="w-full h-11 px-3 rounded-xl bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none text-sm"
             />
+            {mode === "signup" && (
+              <p className="text-[11px] text-muted-foreground px-1">{t("auth.password_hint")}</p>
+            )}
             <button
               type="submit"
               disabled={loading}
               className="w-full h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
             >
-              {mode === "signup" ? t("auth.signup") : t("auth.signin")}
+              {loading ? t("auth.loading") : (mode === "signup" ? t("auth.signup") : t("auth.signin"))}
             </button>
           </form>
+
 
           <button
             onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
