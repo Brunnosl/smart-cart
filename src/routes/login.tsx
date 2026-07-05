@@ -23,25 +23,50 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const mapError = (msg: string): string => {
+    const m = msg.toLowerCase();
+    if (m.includes("invalid login") || m.includes("invalid credentials")) return t("auth.err.invalid_credentials");
+    if (m.includes("already registered") || m.includes("user already")) return t("auth.err.user_exists");
+    if (m.includes("weak") || m.includes("pwned") || m.includes("known to be")) return t("auth.err.weak_password");
+    if (m.includes("password should be at least")) return t("auth.err.weak_password");
+    if (m.includes("invalid email") || m.includes("unable to validate email")) return t("auth.err.invalid_email");
+    return msg || t("auth.error");
+  };
+
   const handleEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) return;
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
+        if (password.length < 8) {
+          toast.error(t("auth.err.weak_password"));
+          setLoading(false);
+          return;
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
+        // If email confirmation is required, session is null.
+        if (!data.session) {
+          toast.success(t("auth.check_email"));
+          setMode("signin");
+          setPassword("");
+          setLoading(false);
+          return;
+        }
         toast.success(t("auth.success_signup"));
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });
         if (error) throw error;
       }
       navigate({ to: "/" });
     } catch (err: any) {
-      toast.error(err?.message || t("auth.error"));
+      toast.error(mapError(err?.message || ""));
     } finally {
       setLoading(false);
     }
@@ -54,17 +79,18 @@ function LoginPage() {
         redirect_uri: window.location.origin,
       });
       if (result.error) {
-        toast.error(t("auth.error"));
+        toast.error(mapError((result.error as any)?.message || ""));
         setLoading(false);
         return;
       }
       if (result.redirected) return;
       navigate({ to: "/" });
-    } catch {
-      toast.error(t("auth.error"));
+    } catch (err: any) {
+      toast.error(mapError(err?.message || ""));
       setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
