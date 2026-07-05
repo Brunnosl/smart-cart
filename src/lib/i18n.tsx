@@ -207,6 +207,13 @@ const dictionaries: Record<Lang, Dict> = {
     "auth.back": "← Back",
     "auth.error": "Couldn't continue. Please check and try again.",
     "auth.success_signup": "Account created! You're signed in.",
+    "auth.check_email": "Account created! Please confirm your email to continue.",
+    "auth.password_hint": "Use a strong password with at least 8 characters.",
+    "auth.err.invalid_credentials": "Incorrect email or password.",
+    "auth.err.user_exists": "This email is already registered. Please sign in.",
+    "auth.err.weak_password": "Password too weak. Please choose a stronger one.",
+    "auth.err.invalid_email": "Invalid email address.",
+    "auth.loading": "Please wait…",
 
     "nf.title": "Page not found",
     "nf.desc": "The page you're looking for doesn't exist or has been moved.",
