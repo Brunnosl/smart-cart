@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -18,30 +20,61 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { t } = useT();
   const navigate = useNavigate();
+  const { user, ready } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (ready && user) navigate({ to: "/" });
+  }, [ready, user, navigate]);
+
+
+  const mapError = (msg: string): string => {
+    const m = msg.toLowerCase();
+    if (m.includes("invalid login") || m.includes("invalid credentials")) return t("auth.err.invalid_credentials");
+    if (m.includes("already registered") || m.includes("user already")) return t("auth.err.user_exists");
+    if (m.includes("weak") || m.includes("pwned") || m.includes("known to be")) return t("auth.err.weak_password");
+    if (m.includes("password should be at least")) return t("auth.err.weak_password");
+    if (m.includes("invalid email") || m.includes("unable to validate email")) return t("auth.err.invalid_email");
+    return msg || t("auth.error");
+  };
+
   const handleEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) return;
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
+        if (password.length < 8) {
+          toast.error(t("auth.err.weak_password"));
+          setLoading(false);
+          return;
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
+        // If email confirmation is required, session is null.
+        if (!data.session) {
+          toast.success(t("auth.check_email"));
+          setMode("signin");
+          setPassword("");
+          setLoading(false);
+          return;
+        }
         toast.success(t("auth.success_signup"));
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });
         if (error) throw error;
       }
       navigate({ to: "/" });
     } catch (err: any) {
-      toast.error(err?.message || t("auth.error"));
+      toast.error(mapError(err?.message || ""));
     } finally {
       setLoading(false);
     }
@@ -54,17 +87,18 @@ function LoginPage() {
         redirect_uri: window.location.origin,
       });
       if (result.error) {
-        toast.error(t("auth.error"));
+        toast.error(mapError((result.error as any)?.message || ""));
         setLoading(false);
         return;
       }
       if (result.redirected) return;
       navigate({ to: "/" });
-    } catch {
-      toast.error(t("auth.error"));
+    } catch (err: any) {
+      toast.error(mapError(err?.message || ""));
       setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
@@ -103,20 +137,25 @@ function LoginPage() {
             <input
               type="password"
               required
-              minLength={6}
+              minLength={mode === "signup" ? 8 : 6}
               placeholder={t("auth.password")}
               value={password}
               onChange={e => setPassword(e.target.value)}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
               className="w-full h-11 px-3 rounded-xl bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none text-sm"
             />
+            {mode === "signup" && (
+              <p className="text-[11px] text-muted-foreground px-1">{t("auth.password_hint")}</p>
+            )}
             <button
               type="submit"
               disabled={loading}
               className="w-full h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
             >
-              {mode === "signup" ? t("auth.signup") : t("auth.signin")}
+              {loading ? t("auth.loading") : (mode === "signup" ? t("auth.signup") : t("auth.signin"))}
             </button>
           </form>
+
 
           <button
             onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
