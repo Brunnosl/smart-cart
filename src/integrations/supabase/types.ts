@@ -35,6 +35,156 @@ export type Database = {
         }
         Relationships: []
       }
+      space_invites: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          space_id: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          space_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          space_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_invites_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      space_items: {
+        Row: {
+          added_by: string | null
+          category: string | null
+          checked: boolean
+          created_at: string
+          id: string
+          name: string
+          position: number
+          price: number | null
+          quantity: number
+          space_id: string
+          unit: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          added_by?: string | null
+          category?: string | null
+          checked?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+          price?: number | null
+          quantity?: number
+          space_id: string
+          unit?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          category?: string | null
+          checked?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          price?: number | null
+          quantity?: number
+          space_id?: string
+          unit?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_items_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      space_members: {
+        Row: {
+          display_name: string | null
+          joined_at: string
+          role: Database["public"]["Enums"]["space_role"]
+          space_id: string
+          user_id: string
+        }
+        Insert: {
+          display_name?: string | null
+          joined_at?: string
+          role?: Database["public"]["Enums"]["space_role"]
+          space_id: string
+          user_id: string
+        }
+        Update: {
+          display_name?: string | null
+          joined_at?: string
+          role?: Database["public"]["Enums"]["space_role"]
+          space_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_members_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spaces: {
+        Row: {
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_data: {
         Row: {
           budget: number
@@ -79,10 +229,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_space_invite: { Args: { _token: string }; Returns: string }
+      is_space_member: {
+        Args: { _space: string; _user: string }
+        Returns: boolean
+      }
+      is_space_owner: {
+        Args: { _space: string; _user: string }
+        Returns: boolean
+      }
+      peek_space_invite: {
+        Args: { _token: string }
+        Returns: {
+          expired: boolean
+          space_icon: string
+          space_id: string
+          space_name: string
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      space_role: "owner" | "admin" | "member"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -209,6 +376,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      space_role: ["owner", "admin", "member"],
+    },
   },
 } as const
