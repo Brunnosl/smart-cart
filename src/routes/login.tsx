@@ -26,9 +26,17 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const goNext = () => {
+    let next: string | null = null;
+    try { next = sessionStorage.getItem("smart-spaces-invite-next"); } catch {}
+    if (next) { try { sessionStorage.removeItem("smart-spaces-invite-next"); } catch {} window.location.href = next; return; }
+    navigate({ to: "/" });
+  };
+
   useEffect(() => {
-    if (ready && user) navigate({ to: "/" });
-  }, [ready, user, navigate]);
+    if (ready && user) goNext();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user]);
 
 
   const mapError = (msg: string): string => {
@@ -72,7 +80,7 @@ function LoginPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });
         if (error) throw error;
       }
-      navigate({ to: "/" });
+      goNext();
     } catch (err: any) {
       toast.error(mapError(err?.message || ""));
     } finally {
@@ -92,7 +100,7 @@ function LoginPage() {
         return;
       }
       if (result.redirected) return;
-      navigate({ to: "/" });
+      goNext();
     } catch (err: any) {
       toast.error(mapError(err?.message || ""));
       setLoading(false);
