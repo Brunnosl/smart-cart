@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Settings, ShoppingCart, History, X, Moon, Sun, Share2, Wallet } from "lucide-react";
+import { Settings, ShoppingCart, History, X, Moon, Sun, Share2, Wallet, Users } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
@@ -151,6 +151,14 @@ function HomePage() {
             >
               <Share2 className="w-4.5 h-4.5" />
             </button>
+            <Link
+              to="/spaces"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+              title={t("spaces.header")}
+              aria-label={t("spaces.header")}
+            >
+              <Users className="w-4.5 h-4.5" />
+            </Link>
             <Link
               to="/historico"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
