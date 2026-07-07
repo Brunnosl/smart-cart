@@ -80,7 +80,7 @@ function LoginPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });
         if (error) throw error;
       }
-      navigate({ to: "/" });
+      goNext();
     } catch (err: any) {
       toast.error(mapError(err?.message || ""));
     } finally {
@@ -100,7 +100,7 @@ function LoginPage() {
         return;
       }
       if (result.redirected) return;
-      navigate({ to: "/" });
+      goNext();
     } catch (err: any) {
       toast.error(mapError(err?.message || ""));
       setLoading(false);
