@@ -63,7 +63,7 @@ function JoinPage() {
                 <p className="text-sm text-muted-foreground">{t("spaces.join_login")}</p>
                 <Link
                   to="/login"
-                  search={{ next: `/join/${token}` } as never}
+                  onClick={() => { try { sessionStorage.setItem("smart-spaces-invite-next", `/join/${token}`); } catch {} }}
                   className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground w-full"
                 >
                   {t("settings.signin")}
