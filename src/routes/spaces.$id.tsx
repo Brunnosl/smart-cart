@@ -432,7 +432,7 @@ type ListViewProps = {
   setOpenComments: (fn: (p: Record<string, boolean>) => Record<string, boolean>) => void;
   addItem: (e: React.FormEvent) => void;
   newItem: string; setNewItem: (v: string) => void;
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   toggleItem: (i: Item) => void; deleteItem: (id: string) => void;
   userId: string; spaceId: string;
   nameOf: (uid: string) => string; initialOf: (uid: string) => string;
