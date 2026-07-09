@@ -108,8 +108,13 @@ function RootShell({ children }: { children: React.ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
               (function(){
-                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.classList.add('hide');setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el);},400);}
-                if(document.readyState==='complete'){setTimeout(hide,250);} else {window.addEventListener('load',function(){setTimeout(hide,250);});}
+                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.style.pointerEvents='none';el.classList.add('hide');setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el);},400);}
+                function schedule(){setTimeout(hide,250);}
+                if(document.readyState==='complete'){schedule();}
+                else if(document.readyState==='interactive'){schedule();}
+                else{document.addEventListener('DOMContentLoaded',schedule,{once:true});}
+                window.addEventListener('load',schedule,{once:true});
+                setTimeout(hide,3000);
                 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
               })();
             `,
