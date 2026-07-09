@@ -345,7 +345,6 @@ export type Database = {
     }
     Functions: {
       accept_space_invite: { Args: { _token: string }; Returns: string }
-      debug_whoami: { Args: never; Returns: Json }
       is_space_member: {
         Args: { _space: string; _user: string }
         Returns: boolean
