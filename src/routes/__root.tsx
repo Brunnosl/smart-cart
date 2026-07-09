@@ -126,6 +126,17 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  if (typeof window !== "undefined") {
+    // Ensure splash never blocks interaction after hydration
+    queueMicrotask(() => {
+      const el = document.getElementById("initial-splash");
+      if (el) {
+        el.style.pointerEvents = "none";
+        setTimeout(() => el.parentNode?.removeChild(el), 400);
+        el.classList.add("hide");
+      }
+    });
+  }
   return (
     <I18nProvider>
       <CloudSyncBridge />
