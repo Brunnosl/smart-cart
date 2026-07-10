@@ -1,4 +1,5 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { I18nProvider, useT } from "@/lib/i18n";
 import { CloudSyncBridge } from "@/components/CloudSyncBridge";
 import { Toaster } from "@/components/ui/sonner";
@@ -96,7 +97,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
             `,
           }}
         />
-        <div id="initial-splash">
+        <div id="initial-splash" suppressHydrationWarning>
           <div className="badge">🛒</div>
           <h1>Lista Inteligente</h1>
           <p>Compras com controle</p>
@@ -126,17 +127,15 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  if (typeof window !== "undefined") {
+  useEffect(() => {
     // Ensure splash never blocks interaction after hydration
-    queueMicrotask(() => {
-      const el = document.getElementById("initial-splash");
-      if (el) {
-        el.style.pointerEvents = "none";
-        setTimeout(() => el.parentNode?.removeChild(el), 400);
-        el.classList.add("hide");
-      }
-    });
-  }
+    const el = document.getElementById("initial-splash");
+    if (!el) return;
+    el.style.pointerEvents = "none";
+    el.classList.add("hide");
+    const t = window.setTimeout(() => el.parentNode?.removeChild(el), 400);
+    return () => window.clearTimeout(t);
+  }, []);
   return (
     <I18nProvider>
       <CloudSyncBridge />
