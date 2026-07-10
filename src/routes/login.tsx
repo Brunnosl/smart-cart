@@ -150,6 +150,17 @@ function LoginPage() {
           </div>
 
           <form onSubmit={handleEmail} className="space-y-3">
+            {mode === "signup" && (
+              <input
+                type="text"
+                required
+                autoComplete="name"
+                placeholder={t("auth.name")}
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full h-11 px-3 rounded-xl bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none text-sm"
+              />
+            )}
             <input
               type="email"
               required
