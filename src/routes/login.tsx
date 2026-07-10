@@ -23,6 +23,7 @@ function LoginPage() {
   const { user, ready } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -56,6 +57,12 @@ function LoginPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
+        const trimmedName = name.trim();
+        if (!trimmedName) {
+          toast.error(t("auth.name"));
+          setLoading(false);
+          return;
+        }
         if (password.length < 8) {
           toast.error(t("auth.err.weak_password"));
           setLoading(false);
@@ -64,9 +71,18 @@ function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { display_name: trimmedName, full_name: trimmedName },
+          },
         });
         if (error) throw error;
+        // Ensure profile has the chosen name (trigger falls back to email if metadata was not set).
+        if (data.user) {
+          try {
+            await supabase.from("profiles").update({ display_name: trimmedName }).eq("id", data.user.id);
+          } catch {}
+        }
         // If email confirmation is required, session is null.
         if (!data.session) {
           toast.success(t("auth.check_email"));
@@ -134,6 +150,17 @@ function LoginPage() {
           </div>
 
           <form onSubmit={handleEmail} className="space-y-3">
+            {mode === "signup" && (
+              <input
+                type="text"
+                required
+                autoComplete="name"
+                placeholder={t("auth.name")}
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full h-11 px-3 rounded-xl bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none text-sm"
+              />
+            )}
             <input
               type="email"
               required
