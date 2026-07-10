@@ -1,4 +1,5 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { I18nProvider, useT } from "@/lib/i18n";
 import { CloudSyncBridge } from "@/components/CloudSyncBridge";
 import { Toaster } from "@/components/ui/sonner";
