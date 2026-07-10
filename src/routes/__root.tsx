@@ -127,17 +127,15 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  if (typeof window !== "undefined") {
+  useEffect(() => {
     // Ensure splash never blocks interaction after hydration
-    queueMicrotask(() => {
-      const el = document.getElementById("initial-splash");
-      if (el) {
-        el.style.pointerEvents = "none";
-        setTimeout(() => el.parentNode?.removeChild(el), 400);
-        el.classList.add("hide");
-      }
-    });
-  }
+    const el = document.getElementById("initial-splash");
+    if (!el) return;
+    el.style.pointerEvents = "none";
+    el.classList.add("hide");
+    const t = window.setTimeout(() => el.parentNode?.removeChild(el), 400);
+    return () => window.clearTimeout(t);
+  }, []);
   return (
     <I18nProvider>
       <CloudSyncBridge />
