@@ -46,6 +46,8 @@ const dictionaries: Record<Lang, Dict> = {
     "auth.title": "Entrar na sua conta",
     "auth.subtitle": "Sincronize suas compras entre dispositivos.",
     "auth.email": "E-mail",
+    "auth.name": "Seu nome",
+    "auth.name_hint": "Como você quer aparecer no app.",
     "auth.password": "Senha",
     "auth.signin": "Entrar",
     "auth.signup": "Criar conta",
