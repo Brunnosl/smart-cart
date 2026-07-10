@@ -97,7 +97,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
             `,
           }}
         />
-        <div id="initial-splash">
+        <div id="initial-splash" suppressHydrationWarning>
           <div className="badge">🛒</div>
           <h1>Lista Inteligente</h1>
           <p>Compras com controle</p>
