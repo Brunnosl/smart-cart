@@ -57,6 +57,12 @@ function LoginPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
+        const trimmedName = name.trim();
+        if (!trimmedName) {
+          toast.error(t("auth.name"));
+          setLoading(false);
+          return;
+        }
         if (password.length < 8) {
           toast.error(t("auth.err.weak_password"));
           setLoading(false);
@@ -65,9 +71,18 @@ function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { display_name: trimmedName, full_name: trimmedName },
+          },
         });
         if (error) throw error;
+        // Ensure profile has the chosen name (trigger falls back to email if metadata was not set).
+        if (data.user) {
+          try {
+            await supabase.from("profiles").update({ display_name: trimmedName }).eq("id", data.user.id);
+          } catch {}
+        }
         // If email confirmation is required, session is null.
         if (!data.session) {
           toast.success(t("auth.check_email"));
