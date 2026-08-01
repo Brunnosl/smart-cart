@@ -1,12 +1,16 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n";
 import { toast } from "sonner";
+import { SMART_SPACES_ENABLED } from "@/lib/features";
 
 export const Route = createFileRoute("/spaces")({
+  beforeLoad: () => {
+    if (!SMART_SPACES_ENABLED) throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Smart Spaces — Lista Inteligente" },
@@ -16,6 +20,7 @@ export const Route = createFileRoute("/spaces")({
   }),
   component: SpacesPage,
 });
+
 
 type SpaceRow = {
   id: string;
