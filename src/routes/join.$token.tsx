@@ -1,11 +1,15 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n";
 import { toast } from "sonner";
+import { SMART_SPACES_ENABLED } from "@/lib/features";
 
 export const Route = createFileRoute("/join/$token")({
+  beforeLoad: () => {
+    if (!SMART_SPACES_ENABLED) throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Convite — Smart Spaces" },
@@ -14,6 +18,7 @@ export const Route = createFileRoute("/join/$token")({
   }),
   component: JoinPage,
 });
+
 
 type Peek = { space_id: string; space_name: string; space_icon: string | null; expired: boolean };
 

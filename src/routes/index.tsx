@@ -18,6 +18,8 @@ import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { useT } from "@/lib/i18n";
+import { SMART_SPACES_ENABLED } from "@/lib/features";
+
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -151,14 +153,17 @@ function HomePage() {
             >
               <Share2 className="w-4.5 h-4.5" />
             </button>
-            <Link
-              to="/spaces"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
-              title={t("spaces.header")}
-              aria-label={t("spaces.header")}
-            >
-              <Users className="w-4.5 h-4.5" />
-            </Link>
+            {SMART_SPACES_ENABLED && (
+              <Link
+                to="/spaces"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+                title={t("spaces.header")}
+                aria-label={t("spaces.header")}
+              >
+                <Users className="w-4.5 h-4.5" />
+              </Link>
+            )}
+
             <Link
               to="/historico"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"

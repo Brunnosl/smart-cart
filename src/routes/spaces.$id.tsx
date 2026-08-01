@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Check, Copy, LogOut, MessageCircle, MessageSquare, Plus,
@@ -8,8 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n";
 import { toast } from "sonner";
+import { SMART_SPACES_ENABLED } from "@/lib/features";
 
 export const Route = createFileRoute("/spaces/$id")({
+  beforeLoad: () => {
+    if (!SMART_SPACES_ENABLED) throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Space — Lista Inteligente" },
@@ -18,6 +22,7 @@ export const Route = createFileRoute("/spaces/$id")({
   }),
   component: SpaceDetail,
 });
+
 
 type Space = { id: string; name: string; icon: string | null; description: string | null; owner_id: string };
 type Item = {
