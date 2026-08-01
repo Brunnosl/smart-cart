@@ -18,6 +18,8 @@ import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { useT } from "@/lib/i18n";
+import { SMART_SPACES_ENABLED } from "@/lib/features";
+
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
