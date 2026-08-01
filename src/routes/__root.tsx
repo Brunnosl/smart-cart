@@ -109,7 +109,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
               (function(){
-                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.style.pointerEvents='none';el.classList.add('hide');setTimeout(function(){el&&el.parentNode&&el.parentNode.removeChild(el);},400);}
+                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.style.pointerEvents='none';el.classList.add('hide');el.style.display='none';}
                 function schedule(){setTimeout(hide,250);}
                 if(document.readyState==='complete'){schedule();}
                 else if(document.readyState==='interactive'){schedule();}
@@ -133,7 +133,7 @@ function RootComponent() {
     if (!el) return;
     el.style.pointerEvents = "none";
     el.classList.add("hide");
-    const t = window.setTimeout(() => el.parentNode?.removeChild(el), 400);
+    const t = window.setTimeout(() => { el.style.display = "none"; }, 400);
     return () => window.clearTimeout(t);
   }, []);
   return (
