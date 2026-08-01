@@ -18,6 +18,7 @@ import { finishShopping, loadCurrentMarket } from "@/lib/storage";
 import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { useT } from "@/lib/i18n";
+import { useProfile } from "@/hooks/use-profile";
 import { SMART_SPACES_ENABLED } from "@/lib/features";
 
 import {
@@ -56,6 +57,7 @@ function HomePage() {
 
   const { dark, toggle: toggleTheme } = useTheme();
   const { t } = useT();
+  const { firstName } = useProfile();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
@@ -124,7 +126,11 @@ function HomePage() {
         {/* Header */}
         <header className="flex items-center justify-between pt-6 pb-2">
           <h1 className="text-xl font-bold text-foreground">
-            {marketMode ? t("app.market_mode") : `${t("app.title")} — ${t("app.tagline")}`}
+            {marketMode
+              ? t("app.market_mode")
+              : firstName
+                ? `${t("app.welcome")} — ${firstName}`
+                : `${t("app.title")} — ${t("app.tagline")}`}
           </h1>
           <div className="flex items-center gap-1">
             <button

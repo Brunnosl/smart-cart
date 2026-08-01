@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Moon, Sun, Globe, Cloud, LogIn, LogOut, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Check, Moon, Sun, Globe, Cloud, LogIn, LogOut, RefreshCw, User } from "lucide-react";
+import { toast } from "sonner";
+import { useProfile } from "@/hooks/use-profile";
 import { LANGUAGES, useT, type Lang } from "@/lib/i18n";
 import { useTheme } from "@/hooks/use-theme";
 import { useHapticFeedback } from "@/hooks/use-haptic";
@@ -88,6 +91,9 @@ function SettingsPage() {
           )}
         </section>
 
+        {/* Profile */}
+        <ProfileSection />
+
         {/* Language section */}
         <section className="animate-item-enter mb-5 p-4 rounded-2xl bg-card card-shadow">
           <div className="flex items-center gap-2 mb-1">
@@ -145,5 +151,71 @@ function SettingsPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+function ProfileSection() {
+  const { t } = useT();
+  const { vibrate } = useHapticFeedback();
+  const { profile, loading, saving, save, signedIn } = useProfile();
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+
+  useEffect(() => {
+    setFirst(profile.first_name);
+    setLast(profile.last_name);
+  }, [profile.first_name, profile.last_name]);
+
+  if (!signedIn) return null;
+
+  const onSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    vibrate(10);
+    const { error } = await save(first, last);
+    if (error) toast.error(t("profile.error"));
+    else toast.success(t("profile.saved"));
+  };
+
+  return (
+    <section className="animate-item-enter mb-5 p-4 rounded-2xl bg-card card-shadow">
+      <div className="flex items-center gap-2 mb-1">
+        <User className="w-4 h-4 text-primary" />
+        <h2 className="text-sm font-bold text-foreground">{t("profile.title")}</h2>
+      </div>
+      <p className="text-xs text-muted-foreground mb-3">{t("profile.desc")}</p>
+      <form onSubmit={onSave} className="space-y-3">
+        <div>
+          <label htmlFor="profile-first" className="text-xs text-muted-foreground">{t("profile.first_name")}</label>
+          <input
+            id="profile-first"
+            value={first}
+            onChange={(e) => setFirst(e.target.value)}
+            placeholder={t("profile.first_ph")}
+            maxLength={40}
+            disabled={loading}
+            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-secondary/60 text-foreground text-sm outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        <div>
+          <label htmlFor="profile-last" className="text-xs text-muted-foreground">{t("profile.last_name")}</label>
+          <input
+            id="profile-last"
+            value={last}
+            onChange={(e) => setLast(e.target.value)}
+            placeholder={t("profile.last_ph")}
+            maxLength={60}
+            disabled={loading}
+            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-secondary/60 text-foreground text-sm outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={saving || loading}
+          className="w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
+        >
+          {t("profile.save")}
+        </button>
+      </form>
+    </section>
   );
 }
