@@ -109,7 +109,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
               (function(){
-                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.style.pointerEvents='none';el.classList.add('hide');el.style.display='none';}
+                function hide(){var el=document.getElementById('initial-splash');if(!el)return;el.style.pointerEvents='none';el.classList.add('hide');setTimeout(function(){el.style.display='none';},400);}
                 function schedule(){setTimeout(hide,250);}
                 if(document.readyState==='complete'){schedule();}
                 else if(document.readyState==='interactive'){schedule();}
