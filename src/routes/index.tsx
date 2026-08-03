@@ -125,12 +125,12 @@ function HomePage() {
     <div className="min-h-screen bg-background transition-colors duration-300">
       <div className="max-w-lg mx-auto px-4 pb-24">
         {/* Header */}
-        <header className="flex items-center justify-between pt-6 pb-2">
+        <header className="flex items-start justify-between gap-2 pt-6 pb-2">
           <div className="flex items-center gap-2 min-w-0">
             {signedIn && (
               <UserAvatar url={avatarUrl} name={firstName} className="w-9 h-9 text-sm" />
             )}
-            <h1 className="text-xl font-bold text-foreground truncate">
+            <h1 className="text-base sm:text-xl font-bold text-foreground leading-tight line-clamp-2 min-w-0">
               {marketMode
                 ? t("app.market_mode")
                 : firstName
@@ -138,6 +138,7 @@ function HomePage() {
                   : `${t("app.title")} — ${t("app.tagline")}`}
             </h1>
           </div>
+
 
           <div className="flex items-center gap-1">
             <button
