@@ -19,6 +19,7 @@ import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { useT } from "@/lib/i18n";
 import { useProfile } from "@/hooks/use-profile";
+import { UserAvatar } from "@/components/UserAvatar";
 import { SMART_SPACES_ENABLED } from "@/lib/features";
 
 import {
@@ -57,7 +58,7 @@ function HomePage() {
 
   const { dark, toggle: toggleTheme } = useTheme();
   const { t } = useT();
-  const { firstName } = useProfile();
+  const { firstName, avatarUrl, signedIn } = useProfile();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
@@ -124,14 +125,21 @@ function HomePage() {
     <div className="min-h-screen bg-background transition-colors duration-300">
       <div className="max-w-lg mx-auto px-4 pb-24">
         {/* Header */}
-        <header className="flex items-center justify-between pt-6 pb-2">
-          <h1 className="text-xl font-bold text-foreground">
-            {marketMode
-              ? t("app.market_mode")
-              : firstName
-                ? `${t("app.welcome")} — ${firstName}`
-                : `${t("app.title")} — ${t("app.tagline")}`}
-          </h1>
+        <header className="flex items-start justify-between gap-2 pt-6 pb-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {signedIn && (
+              <UserAvatar url={avatarUrl} name={firstName} className="w-9 h-9 text-sm" />
+            )}
+            <h1 className="flex-1 min-w-0 text-base sm:text-xl font-bold text-foreground leading-tight break-words line-clamp-2">
+              {marketMode
+                ? t("app.market_mode")
+                : firstName
+                  ? `${t("app.welcome")} — ${firstName}`
+                  : `${t("app.title")} — ${t("app.tagline")}`}
+            </h1>
+          </div>
+
+
           <div className="flex items-center gap-1">
             <button
               onClick={() => { toggleTheme(); vibrate(10); }}

@@ -9,6 +9,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n";
 import { toast } from "sonner";
 import { SMART_SPACES_ENABLED } from "@/lib/features";
+import { UserAvatar } from "@/components/UserAvatar";
+import { preloadAvatars } from "@/lib/avatar-store";
 
 export const Route = createFileRoute("/spaces/$id")({
   beforeLoad: () => {
@@ -88,7 +90,9 @@ function SpaceDetail() {
         const map: Record<string, string> = {};
         (pr as Profile[] | null)?.forEach((p) => { map[p.id] = p.display_name || "?"; });
         setProfiles(map);
+        void preloadAvatars(ids);
       }
+
       // Load comments for all items in this space
       const { data: cs } = await supabase.from("space_item_comments").select("id,item_id,user_id,content,created_at").eq("space_id", spaceId).order("created_at", { ascending: true });
       setComments((cs as Comment[]) ?? []);
@@ -309,11 +313,15 @@ function SpaceDetail() {
           <div className="mb-4 flex items-center gap-3 rounded-2xl bg-primary/10 border border-primary/20 px-4 py-2.5">
             <div className="flex -space-x-2">
               {marketPeople.slice(0, 4).map((p) => (
-                <div key={p.user_id} className="w-7 h-7 rounded-full bg-primary text-primary-foreground border-2 border-background flex items-center justify-center text-[11px] font-semibold">
-                  {initialOf(p.user_id)}
-                </div>
+                <UserAvatar
+                  key={p.user_id}
+                  uid={p.user_id}
+                  name={nameOf(p.user_id)}
+                  className="w-7 h-7 text-[11px] border-2 border-background bg-primary text-primary-foreground"
+                />
               ))}
             </div>
+
             <div className="flex-1 text-xs text-primary font-medium">
               {marketCount === 1
                 ? (marketPeople[0].user_id === user.id ? t("spaces.market_you") : t("spaces.market_active_one").replace("{n}", "1"))
@@ -395,11 +403,10 @@ function SpaceDetail() {
               return (
                 <li key={m.user_id} className="flex items-center gap-3 p-2 rounded-xl">
                   <div className="relative">
-                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-xs font-semibold">
-                      {initialOf(m.user_id)}
-                    </div>
+                    <UserAvatar uid={m.user_id} name={nameOf(m.user_id)} className="w-8 h-8 text-xs bg-secondary text-foreground" />
                     {atMarket && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-primary border-2 border-background" title={t("spaces.market_on")} />}
                   </div>
+
                   <div className="flex-1 min-w-0 text-sm truncate">{nameOf(m.user_id)}</div>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">
                     {t(`spaces.role.${m.role}`)}
@@ -553,9 +560,8 @@ function ItemCommentsPanel({
         <ul className="space-y-1.5">
           {comments.map((c) => (
             <li key={c.id} className="flex items-start gap-2">
-              <div className="w-6 h-6 rounded-full bg-background flex items-center justify-center text-[10px] font-semibold flex-shrink-0">
-                {initialOf(c.user_id)}
-              </div>
+              <UserAvatar uid={c.user_id} name={nameOf(c.user_id)} className="w-6 h-6 text-[10px] bg-background text-foreground" />
+
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] text-muted-foreground">{nameOf(c.user_id)}</div>
                 <div className="text-sm break-words">{c.content}</div>
@@ -640,10 +646,9 @@ function ChatView({
             return (
               <div key={m.id} className={`flex gap-2 ${mine ? "flex-row-reverse" : ""}`}>
                 {!mine && (
-                  <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-[10px] font-semibold flex-shrink-0">
-                    {initialOf(m.user_id)}
-                  </div>
+                  <UserAvatar uid={m.user_id} name={nameOf(m.user_id)} className="w-7 h-7 text-[10px] bg-secondary text-foreground" />
                 )}
+
                 <div className={`max-w-[75%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
                   {!mine && <div className="text-[11px] text-muted-foreground mb-0.5 px-1">{nameOf(m.user_id)}</div>}
                   {m.deleted ? (
