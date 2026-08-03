@@ -130,7 +130,7 @@ function HomePage() {
             {signedIn && (
               <UserAvatar url={avatarUrl} name={firstName} className="w-9 h-9 text-sm" />
             )}
-            <h1 className="text-base sm:text-xl font-bold text-foreground leading-tight line-clamp-2 min-w-0">
+            <h1 className="flex-1 min-w-0 text-base sm:text-xl font-bold text-foreground leading-tight break-words line-clamp-2">
               {marketMode
                 ? t("app.market_mode")
                 : firstName
