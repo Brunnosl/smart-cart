@@ -646,10 +646,9 @@ function ChatView({
             return (
               <div key={m.id} className={`flex gap-2 ${mine ? "flex-row-reverse" : ""}`}>
                 {!mine && (
-                  <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-[10px] font-semibold flex-shrink-0">
-                    {initialOf(m.user_id)}
-                  </div>
+                  <UserAvatar uid={m.user_id} name={nameOf(m.user_id)} className="w-7 h-7 text-[10px] bg-secondary text-foreground" />
                 )}
+
                 <div className={`max-w-[75%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
                   {!mine && <div className="text-[11px] text-muted-foreground mb-0.5 px-1">{nameOf(m.user_id)}</div>}
                   {m.deleted ? (
