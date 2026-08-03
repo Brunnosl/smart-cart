@@ -403,11 +403,10 @@ function SpaceDetail() {
               return (
                 <li key={m.user_id} className="flex items-center gap-3 p-2 rounded-xl">
                   <div className="relative">
-                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-xs font-semibold">
-                      {initialOf(m.user_id)}
-                    </div>
+                    <UserAvatar uid={m.user_id} name={nameOf(m.user_id)} className="w-8 h-8 text-xs bg-secondary text-foreground" />
                     {atMarket && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-primary border-2 border-background" title={t("spaces.market_on")} />}
                   </div>
+
                   <div className="flex-1 min-w-0 text-sm truncate">{nameOf(m.user_id)}</div>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">
                     {t(`spaces.role.${m.role}`)}
