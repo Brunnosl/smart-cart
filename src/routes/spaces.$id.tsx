@@ -309,11 +309,15 @@ function SpaceDetail() {
           <div className="mb-4 flex items-center gap-3 rounded-2xl bg-primary/10 border border-primary/20 px-4 py-2.5">
             <div className="flex -space-x-2">
               {marketPeople.slice(0, 4).map((p) => (
-                <div key={p.user_id} className="w-7 h-7 rounded-full bg-primary text-primary-foreground border-2 border-background flex items-center justify-center text-[11px] font-semibold">
-                  {initialOf(p.user_id)}
-                </div>
+                <UserAvatar
+                  key={p.user_id}
+                  uid={p.user_id}
+                  name={nameOf(p.user_id)}
+                  className="w-7 h-7 text-[11px] border-2 border-background bg-primary text-primary-foreground"
+                />
               ))}
             </div>
+
             <div className="flex-1 text-xs text-primary font-medium">
               {marketCount === 1
                 ? (marketPeople[0].user_id === user.id ? t("spaces.market_you") : t("spaces.market_active_one").replace("{n}", "1"))
