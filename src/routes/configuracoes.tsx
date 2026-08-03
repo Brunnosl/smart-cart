@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Moon, Sun, Globe, Cloud, LogIn, LogOut, RefreshCw, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Camera, Check, Moon, Sun, Globe, Cloud, LogIn, LogOut, RefreshCw, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useProfile } from "@/hooks/use-profile";
 import { LANGUAGES, useT, type Lang } from "@/lib/i18n";
 import { useTheme } from "@/hooks/use-theme";
