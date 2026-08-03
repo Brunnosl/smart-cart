@@ -57,7 +57,7 @@ function HomePage() {
 
   const { dark, toggle: toggleTheme } = useTheme();
   const { t } = useT();
-  const { firstName } = useProfile();
+  const { firstName, avatarUrl, signedIn } = useProfile();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
