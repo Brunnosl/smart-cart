@@ -90,7 +90,9 @@ function SpaceDetail() {
         const map: Record<string, string> = {};
         (pr as Profile[] | null)?.forEach((p) => { map[p.id] = p.display_name || "?"; });
         setProfiles(map);
+        void preloadAvatars(ids);
       }
+
       // Load comments for all items in this space
       const { data: cs } = await supabase.from("space_item_comments").select("id,item_id,user_id,content,created_at").eq("space_id", spaceId).order("created_at", { ascending: true });
       setComments((cs as Comment[]) ?? []);
