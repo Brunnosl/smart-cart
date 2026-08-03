@@ -19,6 +19,7 @@ import { formatListAsText } from "@/lib/share";
 import { useHapticFeedback } from "@/hooks/use-haptic";
 import { useT } from "@/lib/i18n";
 import { useProfile } from "@/hooks/use-profile";
+import { UserAvatar } from "@/components/UserAvatar";
 import { SMART_SPACES_ENABLED } from "@/lib/features";
 
 import {
