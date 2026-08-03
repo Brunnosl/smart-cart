@@ -560,9 +560,8 @@ function ItemCommentsPanel({
         <ul className="space-y-1.5">
           {comments.map((c) => (
             <li key={c.id} className="flex items-start gap-2">
-              <div className="w-6 h-6 rounded-full bg-background flex items-center justify-center text-[10px] font-semibold flex-shrink-0">
-                {initialOf(c.user_id)}
-              </div>
+              <UserAvatar uid={c.user_id} name={nameOf(c.user_id)} className="w-6 h-6 text-[10px] bg-background text-foreground" />
+
               <div className="flex-1 min-w-0">
                 <div className="text-[11px] text-muted-foreground">{nameOf(c.user_id)}</div>
                 <div className="text-sm break-words">{c.content}</div>
