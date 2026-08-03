@@ -122,7 +122,10 @@ export function useProfile() {
     return { error: null };
   }, [user?.id, profile.avatar_path]);
 
-  const firstName = profile.first_name || profile.display_name.split(" ")[0] || "";
+  const displayFirst = profile.display_name.includes("@")
+    ? ""
+    : profile.display_name.split(" ")[0] || "";
+  const firstName = profile.first_name || displayFirst;
 
   return {
     profile,
