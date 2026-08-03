@@ -9,6 +9,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n";
 import { toast } from "sonner";
 import { SMART_SPACES_ENABLED } from "@/lib/features";
+import { UserAvatar } from "@/components/UserAvatar";
+import { preloadAvatars } from "@/lib/avatar-store";
 
 export const Route = createFileRoute("/spaces/$id")({
   beforeLoad: () => {
