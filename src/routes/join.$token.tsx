@@ -32,6 +32,8 @@ function JoinPage() {
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
+    if (!ready) return;
+    if (!user) { setStatus("ready"); return; }
     (async () => {
       const { data, error } = await supabase.rpc("peek_space_invite", { _token: token });
       if (error || !data || (data as Peek[]).length === 0) { setStatus("invalid"); return; }
@@ -39,7 +41,8 @@ function JoinPage() {
       setPeek(row);
       setStatus(row.expired ? "expired" : "ready");
     })();
-  }, [token]);
+  }, [token, user, ready]);
+
 
   const accept = async () => {
     if (!user) return;
