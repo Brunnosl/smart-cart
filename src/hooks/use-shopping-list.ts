@@ -68,6 +68,12 @@ export function useShoppingList() {
     setItems([]);
   }, []);
 
+  /** Substitui a lista (usado ao finalizar: mantém o que não foi comprado) */
+  const replaceItems = useCallback((next: ShoppingItem[]) => {
+    setItems(next);
+  }, []);
+
+
   const reorderItems = useCallback((fromId: string, toId: string) => {
     setItems(prev => {
       const fromIdx = prev.findIndex(i => i.id === fromId);
