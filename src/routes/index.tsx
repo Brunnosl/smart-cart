@@ -137,8 +137,11 @@ function HomePage() {
                 ? t("app.market_mode")
                 : firstName
                   ? `${t("app.welcome")} — ${firstName}`
-                  : `${t("app.title")} — ${t("app.tagline")}`}
+                  : signedIn
+                    ? t("app.title")
+                    : `${t("app.title")} — ${t("app.tagline")}`}
             </h1>
+
           </div>
 
 
