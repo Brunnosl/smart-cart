@@ -128,7 +128,7 @@ function HomePage() {
         <header className="flex items-start justify-between gap-2 pt-6 pb-2">
           <div className="flex items-center gap-2 min-w-0">
             {signedIn && (
-              <UserAvatar url={avatarUrl} name={firstName} className="w-9 h-9 text-sm" />
+              <UserAvatar url={avatarUrl} name={firstName || email} className="w-9 h-9 text-sm" />
             )}
             <h1 className="flex-1 min-w-0 text-base sm:text-xl font-bold text-foreground leading-tight break-words line-clamp-2">
               {marketMode
