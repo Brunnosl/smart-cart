@@ -90,10 +90,12 @@ function HomePage() {
   const checkedCount = items.filter(i => i.checked).length;
 
   const handleFinish = () => {
-    if (items.length === 0) return;
+    const purchased = items.filter(i => i.checked);
+    if (purchased.length === 0) return;
     vibrate(30);
-    finishShopping(items, market);
-    clearAll();
+    finishShopping(purchased, market);
+    // Itens não marcados continuam na lista para a próxima compra
+    replaceItems(items.filter(i => !i.checked));
     setMarket("");
     setMarketMode(false);
   };
