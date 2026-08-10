@@ -89,6 +89,6 @@ export function useShoppingList() {
   return {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    updateItem, setBudget, clearAll, reorderItems, loaded,
+    updateItem, setBudget, clearAll, replaceItems, reorderItems, loaded,
   };
 }
