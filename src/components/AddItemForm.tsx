@@ -60,7 +60,7 @@ export function AddItemForm({ onAdd, marketMode = false }: AddItemFormProps) {
             placeholder={t("add.placeholder")}
             className="flex-1 min-w-0 h-12 px-4 rounded-2xl bg-card card-shadow border-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-shadow text-base"
           />
-          {!marketMode && (
+          {marketMode && (
             <input
               type="text"
               inputMode="decimal"
