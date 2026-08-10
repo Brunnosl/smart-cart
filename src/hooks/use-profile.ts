@@ -130,6 +130,7 @@ export function useProfile() {
   return {
     profile,
     firstName,
+    email: user?.email ?? "",
     avatarUrl,
     loading,
     saving,
