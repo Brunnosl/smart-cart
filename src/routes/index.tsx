@@ -53,7 +53,7 @@ function HomePage() {
   const {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    updateItem, setBudget, clearAll, reorderItems, loaded,
+    updateItem, setBudget, replaceItems, reorderItems, loaded,
   } = useShoppingList();
 
   const { dark, toggle: toggleTheme } = useTheme();
