@@ -53,12 +53,12 @@ function HomePage() {
   const {
     items, total, budget, budgetPercent, overBudget,
     suggestions, addItem, removeItem, toggleItem,
-    updateItem, setBudget, clearAll, reorderItems, loaded,
+    updateItem, setBudget, replaceItems, reorderItems, loaded,
   } = useShoppingList();
 
   const { dark, toggle: toggleTheme } = useTheme();
   const { t } = useT();
-  const { firstName, avatarUrl, signedIn } = useProfile();
+  const { firstName, email, avatarUrl, signedIn } = useProfile();
   const [marketMode, setMarketMode] = useState(false);
   const [showBudgetInput, setShowBudgetInput] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
@@ -90,10 +90,12 @@ function HomePage() {
   const checkedCount = items.filter(i => i.checked).length;
 
   const handleFinish = () => {
-    if (items.length === 0) return;
+    const purchased = items.filter(i => i.checked);
+    if (purchased.length === 0) return;
     vibrate(30);
-    finishShopping(items, market);
-    clearAll();
+    finishShopping(purchased, market);
+    // Itens não marcados continuam na lista para a próxima compra
+    replaceItems(items.filter(i => !i.checked));
     setMarket("");
     setMarketMode(false);
   };
@@ -128,15 +130,18 @@ function HomePage() {
         <header className="flex items-start justify-between gap-2 pt-6 pb-2">
           <div className="flex items-center gap-2 min-w-0">
             {signedIn && (
-              <UserAvatar url={avatarUrl} name={firstName} className="w-9 h-9 text-sm" />
+              <UserAvatar url={avatarUrl} name={firstName || email} className="w-9 h-9 text-sm" />
             )}
             <h1 className="flex-1 min-w-0 text-base sm:text-xl font-bold text-foreground leading-tight break-words line-clamp-2">
               {marketMode
                 ? t("app.market_mode")
                 : firstName
                   ? `${t("app.welcome")} — ${firstName}`
-                  : `${t("app.title")} — ${t("app.tagline")}`}
+                  : signedIn
+                    ? t("app.title")
+                    : `${t("app.title")} — ${t("app.tagline")}`}
             </h1>
+
           </div>
 
 

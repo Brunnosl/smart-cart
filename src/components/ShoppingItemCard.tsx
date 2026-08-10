@@ -237,7 +237,9 @@ export function ShoppingItemCard({ item, onToggle, onRemove, onUpdate, marketMod
         </span>
       )}
 
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+      {/* Em telas de toque os botões ficam sempre visíveis; no desktop aparecem no hover */}
+      <div className="flex items-center gap-0.5 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
+
         <button
           onClick={() => setEditing(true)}
           aria-label={t("card.edit")}
