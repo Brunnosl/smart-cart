@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Cart · Prévia mobile</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f0f1f6;color:#202334;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif} button,a{font:inherit}button{cursor:pointer} .studio{min-height:100dvh;display:grid;grid-template-columns:340px 1fr;max-width:1440px;margin:auto;gap:40px;padding:40px 70px;background-image:radial-gradient(#d7d9e6 1px,transparent 1px);background-size:22px 22px}.info{align-self:center;padding:32px 0}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;letter-spacing:-.5px}.brand img{width:38px;height:38px;border-radius:12px}.live{display:inline-flex;align-items:center;gap:7px;margin-top:54px;background:#e3e9df;border:1px solid #d0ddca;color:#51724d;border-radius:20px;padding:7px 12px;font-size:11px;font-weight:650}.live i{width:6px;height:6px;border-radius:50%;background:#709b61}h1{font-size:46px;font-weight:700;letter-spacing:-2.2px;line-height:1.08;margin:22px 0 18px}h1 span{color:#7463d5}.intro{font-size:14px;color:#7d8090;line-height:1.75;max-width:300px}.label{font-size:10px;color:#9295a4;letter-spacing:1.5px;font-weight:750;margin:30px 0 10px}.devices{display:flex;background:#e4e5ee;padding:4px;border-radius:13px;gap:4px}.devices button{border:0;background:none;color:#747789;padding:12px 17px;border-radius:10px;flex:1;font-size:12px;font-weight:650}.devices button.active{background:white;color:#423973;box-shadow:0 2px 5px #1920380b}.actions{display:flex;gap:8px;margin-top:12px}.actions button,.open{border:1px solid #dddfe8;background:#f8f9fc;border-radius:10px;padding:10px 13px;color:#666b80;font-size:11px;text-decoration:none}.open{display:inline-block;margin-top:12px}.note{font-size:11px;line-height:1.7;color:#9295a4;margin-top:26px;max-width:285px}.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}.phone-space{position:relative;flex:none}.phone{position:absolute;top:0;left:0;transform-origin:top left;width:414px;height:884px;border-radius:58px;padding:10px;background:#22232b;box-shadow:0 0 0 2px #74767e,0 0 0 5px #d4d5dd,0 28px 55px #26253b25,0 80px 130px #5550711a}.screen{height:100%;position:relative;background:#f7f8fc;border-radius:48px;overflow:hidden;display:flex;flex-direction:column}.status{height:50px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:650;background:#f7f8fc;position:relative}.camera{position:absolute;width:108px;height:28px;border-radius:20px;background:#16171c;left:50%;top:10px;transform:translateX(-50%)}.status-icons{display:flex;align-items:center;gap:6px}.battery{width:22px;height:10px;border:1px solid #343644;border-radius:3px;padding:1px}.battery:after{content:"";display:block;background:#343644;width:85%;height:100%;border-radius:1px}iframe{border:0;display:block;width:100%;flex:1;min-height:0;background:#f7f8fc}.gesture{height:20px;flex:none;background:#fff;display:flex;justify-content:center;align-items:center}.gesture:after{content:"";width:120px;height:4px;background:#292b36;border-radius:4px}.caption{margin:25px 0 0;font-size:10px;color:#9395a6;letter-spacing:.7px}.android .phone{border-radius:40px;width:432px;height:926px}.android .screen{border-radius:30px}.android .camera{width:12px;height:12px;border-radius:50%;top:15px}.android .status{height:43px}.android .gesture:after{width:95px}.dark .status{background:#11131a;color:#f4f4f8}.dark .status svg{stroke:#f4f4f8}.dark .battery{border-color:#eee}.dark .battery:after{background:#eee}.dark .gesture{background:#11131a}.dark .gesture:after{background:#eee}button:focus-visible,a:focus-visible{outline:2px solid #7463d5;outline-offset:3px}@media(max-width:800px){.studio{padding:24px;grid-template-columns:1fr;gap:18px}.info{padding:0}.brand{font-size:16px}.live,h1,.intro,.label,.note{display:none}.devices{margin-top:20px}.actions{justify-content:center}.open{display:none}.stage{padding-bottom:20px}.caption{margin-top:18px}} 
+  </style>
+</head>
+<body>
+  <main class="studio">
+    <section class="info">
+      <div class="brand"><img src="/icon-192.png" alt="" />Smart Cart</div>
+      <div class="live"><i></i>PRÉVIA INTERATIVA</div>
+      <h1>Sua próxima<br />compra.<br /><span>Na palma da mão.</span></h1>
+      <p class="intro">O seu Smart Cart em formato de aplicativo. Toque na tela ao lado e experimente.</p>
+      <p class="label">ESCOLHA A TELA</p>
+      <div class="devices"><button class="active" data-device="ios" aria-pressed="true">iPhone</button><button data-device="android" aria-pressed="false">Android</button></div>
+      <div class="actions"><button id="reload">↻ Recarregar</button><button id="theme">◐ Alternar tema</button></div>
+      <a class="open" href="/" target="_blank" rel="noopener">Abrir aplicativo em outra aba ↗</a>
+      <p class="note">Esta é uma prévia web do app real, com alterações ao vivo. A moldura simula o tamanho da tela; os recursos nativos são testados no aparelho.</p>
+    </section>
+    <section class="stage" aria-label="Tela do aplicativo">
+      <div class="phone-space"><div class="phone"><div class="screen">
+        <div class="status"><span>9:41</span><span class="camera"></span><span class="status-icons"><svg width="15" height="12" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 11V8m4 3V6m4 5V3m4 8V0"/></svg><svg width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 4Q7-1 13 4M3 7q4-4 8 0M6 10h2"/></svg><span class="battery"></span></span></div>
+        <iframe id="app" src="/" title="Smart Cart no celular" allow="clipboard-write; web-share"></iframe>
+        <div class="gesture"></div>
+      </div></div></div>
+      <p class="caption" id="caption">iPhone · 394 × 794 · prévia web</p>
+    </section>
+  </main>
+  <script>
+    const frame=document.getElementById('app');const space=document.querySelector('.phone-space');let device='ios';
+    function fit(){const width=device==='ios'?414:432;const height=device==='ios'?884:926;const small=innerWidth<=800;const availableWidth=document.querySelector('.stage').clientWidth-18;const availableHeight=innerHeight-(small?225:125);const scale=Math.min(1,availableWidth/width,Math.max(350,availableHeight)/height);document.querySelector('.phone').style.transform=`scale(${scale})`;space.style.width=width*scale+'px';space.style.height=height*scale+'px';}
+    document.querySelectorAll('[data-device]').forEach(button=>button.addEventListener('click',()=>{device=button.dataset.device;document.body.classList.toggle('android',device==='android');document.querySelectorAll('[data-device]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});document.getElementById('caption').textContent=device==='ios'?'iPhone · 394 × 794 · prévia web':'Android · 412 × 843 · prévia web';fit();}));
+    document.getElementById('reload').onclick=()=>frame.contentWindow.location.reload();
+    document.getElementById('theme').onclick=()=>{const doc=frame.contentDocument;const dark=!doc.documentElement.classList.contains('dark');doc.documentElement.classList.toggle('dark',dark);frame.contentWindow.localStorage.setItem('lista-inteligente-theme',dark?'dark':'light');frame.contentWindow.dispatchEvent(new Event('theme-change'));document.body.classList.toggle('dark',dark);};
+    let observer;frame.addEventListener('load',()=>{observer?.disconnect();const sync=()=>document.body.classList.toggle('dark',frame.contentDocument.documentElement.classList.contains('dark'));sync();observer=new MutationObserver(sync);observer.observe(frame.contentDocument.documentElement,{attributes:true,attributeFilter:['class']});});
+    addEventListener('resize',fit);fit();
+  </script>
+</body>
+</html>

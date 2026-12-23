@@ -1,0 +1,11 @@
+# Lista Inteligente
+
+> Lista de compras inteligente (PWA) que soma valores automaticamente, controla orçamento, sugere itens com base no histórico e mostra histórico de preços por mercado.
+
+O app tem dois modos: "Pré-lista" para planejar as compras e "Modo Mercado" otimizado para uso de uma mão durante as compras no local. Disponível em português, inglês e espanhol. Funciona offline e sincroniza entre dispositivos via login (e-mail/senha ou Google).
+
+## Pages
+
+- [Lista Inteligente](/): Lista de compras com soma automática, orçamento e sugestões inteligentes.
+- [Histórico](/historico): Histórico de compras finalizadas, gasto médio e comparação de preços por item.
+- [Configurações](/configuracoes): Idioma (PT/EN/ES), tema claro/escuro e gerenciamento de conta.

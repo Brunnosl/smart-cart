@@ -1,0 +1,27 @@
+name: Validate application
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:mobile
+      - run: npm run test:production
+      - run: npm run build:mobile
+      - run: npm run test:mobile:bundle
+      - run: npm run test:mobile:bundle
+        env:
+          MOBILE_TEST_BROWSER: webkit
