@@ -12,10 +12,19 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
+import { Route as InicioRouteImport } from './routes/inicio'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PlanejadorRouteImport } from './routes/planejador'
+import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SpacesRouteImport } from './routes/spaces'
+import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
+import { Route as AuthResetRouteImport } from './routes/auth.reset'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
+import { Route as ReceitasIndexRouteImport } from './routes/receitas.index'
+import { Route as ReceitasSlugRouteImport } from './routes/receitas.$slug'
+import { Route as ReceitasAdminRouteImport } from './routes/receitas.admin'
+import { Route as ReceitasFavoritasRouteImport } from './routes/receitas.favoritas'
 import { Route as SpacesIdRouteImport } from './routes/spaces.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -33,9 +42,24 @@ const HistoricoRoute = HistoricoRouteImport.update({
   path: '/historico',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InicioRoute = InicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejadorRoute = PlanejadorRouteImport.update({
+  id: '/planejador',
+  path: '/planejador',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
+  id: '/recuperar-senha',
+  path: '/recuperar-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -48,9 +72,39 @@ const SpacesRoute = SpacesRouteImport.update({
   path: '/spaces',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthConfirmRoute = AuthConfirmRouteImport.update({
+  id: '/auth/confirm',
+  path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthResetRoute = AuthResetRouteImport.update({
+  id: '/auth/reset',
+  path: '/auth/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceitasIndexRoute = ReceitasIndexRouteImport.update({
+  id: '/receitas/',
+  path: '/receitas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceitasSlugRoute = ReceitasSlugRouteImport.update({
+  id: '/receitas/$slug',
+  path: '/receitas/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceitasAdminRoute = ReceitasAdminRouteImport.update({
+  id: '/receitas/admin',
+  path: '/receitas/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceitasFavoritasRoute = ReceitasFavoritasRouteImport.update({
+  id: '/receitas/favoritas',
+  path: '/receitas/favoritas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SpacesIdRoute = SpacesIdRouteImport.update({
@@ -63,32 +117,59 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/historico': typeof HistoricoRoute
+  '/inicio': typeof InicioRoute
   '/login': typeof LoginRoute
+  '/planejador': typeof PlanejadorRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/spaces': typeof SpacesRouteWithChildren
+  '/auth/confirm': typeof AuthConfirmRoute
+  '/auth/reset': typeof AuthResetRoute
   '/join/$token': typeof JoinTokenRoute
+  '/receitas/$slug': typeof ReceitasSlugRoute
+  '/receitas/admin': typeof ReceitasAdminRoute
+  '/receitas/favoritas': typeof ReceitasFavoritasRoute
   '/spaces/$id': typeof SpacesIdRoute
+  '/receitas/': typeof ReceitasIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/historico': typeof HistoricoRoute
+  '/inicio': typeof InicioRoute
   '/login': typeof LoginRoute
+  '/planejador': typeof PlanejadorRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/spaces': typeof SpacesRouteWithChildren
+  '/auth/confirm': typeof AuthConfirmRoute
+  '/auth/reset': typeof AuthResetRoute
   '/join/$token': typeof JoinTokenRoute
+  '/receitas/$slug': typeof ReceitasSlugRoute
+  '/receitas/admin': typeof ReceitasAdminRoute
+  '/receitas/favoritas': typeof ReceitasFavoritasRoute
   '/spaces/$id': typeof SpacesIdRoute
+  '/receitas': typeof ReceitasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/historico': typeof HistoricoRoute
+  '/inicio': typeof InicioRoute
   '/login': typeof LoginRoute
+  '/planejador': typeof PlanejadorRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/spaces': typeof SpacesRouteWithChildren
+  '/auth/confirm': typeof AuthConfirmRoute
+  '/auth/reset': typeof AuthResetRoute
   '/join/$token': typeof JoinTokenRoute
+  '/receitas/$slug': typeof ReceitasSlugRoute
+  '/receitas/admin': typeof ReceitasAdminRoute
+  '/receitas/favoritas': typeof ReceitasFavoritasRoute
   '/spaces/$id': typeof SpacesIdRoute
+  '/receitas/': typeof ReceitasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,41 +177,77 @@ export interface FileRouteTypes {
     | '/'
     | '/configuracoes'
     | '/historico'
+    | '/inicio'
     | '/login'
+    | '/planejador'
+    | '/recuperar-senha'
     | '/sitemap.xml'
     | '/spaces'
+    | '/auth/confirm'
+    | '/auth/reset'
     | '/join/$token'
+    | '/receitas/$slug'
+    | '/receitas/admin'
+    | '/receitas/favoritas'
     | '/spaces/$id'
+    | '/receitas/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/configuracoes'
     | '/historico'
+    | '/inicio'
     | '/login'
+    | '/planejador'
+    | '/recuperar-senha'
     | '/sitemap.xml'
     | '/spaces'
+    | '/auth/confirm'
+    | '/auth/reset'
     | '/join/$token'
+    | '/receitas/$slug'
+    | '/receitas/admin'
+    | '/receitas/favoritas'
     | '/spaces/$id'
+    | '/receitas'
   id:
     | '__root__'
     | '/'
     | '/configuracoes'
     | '/historico'
+    | '/inicio'
     | '/login'
+    | '/planejador'
+    | '/recuperar-senha'
     | '/sitemap.xml'
     | '/spaces'
+    | '/auth/confirm'
+    | '/auth/reset'
     | '/join/$token'
+    | '/receitas/$slug'
+    | '/receitas/admin'
+    | '/receitas/favoritas'
     | '/spaces/$id'
+    | '/receitas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   HistoricoRoute: typeof HistoricoRoute
+  InicioRoute: typeof InicioRoute
   LoginRoute: typeof LoginRoute
+  PlanejadorRoute: typeof PlanejadorRoute
+  RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SpacesRoute: typeof SpacesRouteWithChildren
+  AuthConfirmRoute: typeof AuthConfirmRoute
+  AuthResetRoute: typeof AuthResetRoute
   JoinTokenRoute: typeof JoinTokenRoute
+  ReceitasSlugRoute: typeof ReceitasSlugRoute
+  ReceitasAdminRoute: typeof ReceitasAdminRoute
+  ReceitasFavoritasRoute: typeof ReceitasFavoritasRoute
+  ReceitasIndexRoute: typeof ReceitasIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -156,11 +273,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoricoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/inicio': {
+      id: '/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof InicioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejador': {
+      id: '/planejador'
+      path: '/planejador'
+      fullPath: '/planejador'
+      preLoaderRoute: typeof PlanejadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar-senha': {
+      id: '/recuperar-senha'
+      path: '/recuperar-senha'
+      fullPath: '/recuperar-senha'
+      preLoaderRoute: typeof RecuperarSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -177,11 +315,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpacesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/confirm': {
+      id: '/auth/confirm'
+      path: '/auth/confirm'
+      fullPath: '/auth/confirm'
+      preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/reset': {
+      id: '/auth/reset'
+      path: '/auth/reset'
+      fullPath: '/auth/reset'
+      preLoaderRoute: typeof AuthResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$token': {
       id: '/join/$token'
       path: '/join/$token'
       fullPath: '/join/$token'
       preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receitas/': {
+      id: '/receitas/'
+      path: '/receitas'
+      fullPath: '/receitas/'
+      preLoaderRoute: typeof ReceitasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receitas/$slug': {
+      id: '/receitas/$slug'
+      path: '/receitas/$slug'
+      fullPath: '/receitas/$slug'
+      preLoaderRoute: typeof ReceitasSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receitas/admin': {
+      id: '/receitas/admin'
+      path: '/receitas/admin'
+      fullPath: '/receitas/admin'
+      preLoaderRoute: typeof ReceitasAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receitas/favoritas': {
+      id: '/receitas/favoritas'
+      path: '/receitas/favoritas'
+      fullPath: '/receitas/favoritas'
+      preLoaderRoute: typeof ReceitasFavoritasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/spaces/$id': {
@@ -209,10 +389,19 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   HistoricoRoute: HistoricoRoute,
+  InicioRoute: InicioRoute,
   LoginRoute: LoginRoute,
+  PlanejadorRoute: PlanejadorRoute,
+  RecuperarSenhaRoute: RecuperarSenhaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SpacesRoute: SpacesRouteWithChildren,
+  AuthConfirmRoute: AuthConfirmRoute,
+  AuthResetRoute: AuthResetRoute,
   JoinTokenRoute: JoinTokenRoute,
+  ReceitasSlugRoute: ReceitasSlugRoute,
+  ReceitasAdminRoute: ReceitasAdminRoute,
+  ReceitasFavoritasRoute: ReceitasFavoritasRoute,
+  ReceitasIndexRoute: ReceitasIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

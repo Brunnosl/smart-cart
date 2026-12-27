@@ -17,6 +17,60 @@ const STORAGE_KEYS = {
 
 const ALL_KEYS = Object.values(STORAGE_KEYS);
 const FIRST_SYNC_FLAG = "lista-inteligente-first-sync-done";
+const OWNER_KEY = "lista-inteligente-data-owner";
+const TRANSITION_KEY = "lista-inteligente-owner-transition";
+const RAW_BACKUP_PREFIX = "lista-inteligente-account-raw-";
+
+type RawStorage = Record<string, string | null>;
+
+function snapshotRaw(): RawStorage {
+  return Object.fromEntries(ALL_KEYS.map(key => [key, localStorage.getItem(key)]));
+}
+
+function parseRaw(value: unknown): RawStorage {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Backup local inválido.");
+  const record = value as Record<string, unknown>;
+  if (ALL_KEYS.some(key => !Object.hasOwn(record, key) || (record[key] !== null && typeof record[key] !== "string"))) {
+    throw new Error("Backup local incompleto.");
+  }
+  return Object.fromEntries(ALL_KEYS.map(key => [key, record[key] as string | null]));
+}
+
+function restoreRaw(raw: RawStorage) {
+  for (const key of ALL_KEYS) {
+    if (raw[key] === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, raw[key]);
+  }
+}
+
+function recoverTransition() {
+  const stored = localStorage.getItem(TRANSITION_KEY);
+  if (!stored) return;
+  const journal: unknown = JSON.parse(stored);
+  if (!journal || typeof journal !== "object" || Array.isArray(journal)) throw new Error("Transição local inválida.");
+  const record = journal as Record<string, unknown>;
+  if ((record.previousOwner !== null && typeof record.previousOwner !== "string") ||
+      typeof record.nextOwner !== "string") throw new Error("Transição local inválida.");
+  const raw = parseRaw(record.raw);
+  if (localStorage.getItem(OWNER_KEY) !== record.nextOwner) {
+    restoreRaw(raw);
+    if (record.previousOwner === null) localStorage.removeItem(OWNER_KEY);
+    else localStorage.setItem(OWNER_KEY, record.previousOwner as string);
+  }
+  localStorage.removeItem(TRANSITION_KEY);
+}
+
+function transitionOwner(previousOwner: string | null, nextOwner: string, change: () => void) {
+  localStorage.setItem(TRANSITION_KEY, JSON.stringify({ previousOwner, nextOwner, raw: snapshotRaw() }));
+  change();
+  localStorage.setItem(OWNER_KEY, nextOwner);
+  localStorage.removeItem(TRANSITION_KEY);
+}
+
+function backupOwner(owner: string) {
+  localStorage.setItem(RAW_BACKUP_PREFIX + owner, JSON.stringify(snapshotRaw()));
+  localStorage.setItem('lista-inteligente-account-' + owner, JSON.stringify(snapshotLocal()));
+}
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
@@ -115,6 +169,7 @@ export const CloudSyncContext = createContext({
   syncing: false, lastSyncAt: null as number | null, signedIn: false,
   syncError: false,
   syncConflict: false,
+  preparedOwner: null as string | null,
   resolveConflict: (_choice: 'local' | 'cloud') => {},
 });
 
@@ -130,8 +185,10 @@ export function useCloudSyncEngine() {
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
   const [syncError, setSyncError] = useState(false);
   const [syncConflict, setSyncConflict] = useState(false);
+  const [preparedOwner, setPreparedOwner] = useState<string | null>(null);
 
   useEffect(() => {
+    setPreparedOwner(null);
     setLastSyncAt(null);
     setSyncError(false);
     setSyncing(false);
@@ -139,11 +196,13 @@ export function useCloudSyncEngine() {
     if (!ready) return;
     if (!userId) {
       try {
-        const owner = localStorage.getItem('lista-inteligente-data-owner');
+        recoverTransition();
+        const owner = localStorage.getItem(OWNER_KEY);
         if (owner && owner !== 'guest') {
-          localStorage.setItem('lista-inteligente-account-' + owner, JSON.stringify(snapshotLocal()));
-          for (const key of ALL_KEYS) localStorage.removeItem(key);
-          localStorage.setItem('lista-inteligente-data-owner', 'guest');
+          backupOwner(owner);
+          transitionOwner(owner, 'guest', () => {
+            for (const key of ALL_KEYS) localStorage.removeItem(key);
+          });
           window.dispatchEvent(new Event('cloud-sync-applied'));
         }
       } catch { setSyncError(true); }
@@ -192,20 +251,38 @@ export function useCloudSyncEngine() {
       try {
         // Keep each account's local work separate when sharing a browser.
         if (!accountPrepared) {
-          const ownerKey = 'lista-inteligente-data-owner';
+          recoverTransition();
           const backupPrefix = 'lista-inteligente-account-';
-          const previousOwner = localStorage.getItem(ownerKey);
-          if (previousOwner && previousOwner !== userId) {
-            localStorage.setItem(backupPrefix + previousOwner, JSON.stringify(snapshotLocal()));
-            const saved = readJSON<CloudRow | null>(backupPrefix + userId, null);
-            if (saved) applyToLocal(saved);
-            else {
-              for (const key of ALL_KEYS) localStorage.removeItem(key);
+          const previousOwner = localStorage.getItem(OWNER_KEY);
+          if (previousOwner !== userId) {
+            if (previousOwner && previousOwner !== 'guest') {
+              backupOwner(previousOwner);
+            } else {
+              const unclaimed = snapshotRaw();
+              if (Object.values(unclaimed).some(value => value !== null)) {
+                let index = 1;
+                let key = 'lista-inteligente-unclaimed-' + index;
+                while (localStorage.getItem(key) !== null) {
+                  index += 1;
+                  key = 'lista-inteligente-unclaimed-' + index;
+                }
+                localStorage.setItem(key, JSON.stringify(unclaimed));
+              }
             }
+            const rawBackup = localStorage.getItem(RAW_BACKUP_PREFIX + userId);
+            const savedRaw = rawBackup === null ? null : parseRaw(JSON.parse(rawBackup));
+            const saved = savedRaw ? null : readJSON<CloudRow | null>(backupPrefix + userId, null);
+            transitionOwner(previousOwner, userId!, () => {
+              if (savedRaw) restoreRaw(savedRaw);
+              else if (saved) applyToLocal(saved);
+              else for (const key of ALL_KEYS) localStorage.removeItem(key);
+            });
             notify();
+          } else {
+            localStorage.setItem(OWNER_KEY, userId!);
           }
-          localStorage.setItem(ownerKey, userId!);
           accountPrepared = true;
+          setPreparedOwner(userId!);
         }
         if (!initialized) {
           const { data: rawData, error } = await supabase.from('user_data')
@@ -321,7 +398,7 @@ export function useCloudSyncEngine() {
     };
   }, [ready, userId]);
 
-  return { syncing, lastSyncAt, signedIn: !!user, syncError, syncConflict,
+  return { syncing, lastSyncAt, signedIn: !!user, syncError, syncConflict, preparedOwner,
     resolveConflict: (choice: 'local' | 'cloud') => window.dispatchEvent(new CustomEvent('resolve-sync-conflict', { detail: choice })),
   };
 }

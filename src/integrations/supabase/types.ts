@@ -309,6 +309,126 @@ export type Database = {
         }
         Relationships: []
       }
+      cuisines: {
+        Row: { active: boolean; country_code: string | null; id: string; name: string; slug: string }
+        Insert: { active?: boolean; country_code?: string | null; id?: string; name: string; slug: string }
+        Update: { active?: boolean; country_code?: string | null; id?: string; name?: string; slug?: string }
+        Relationships: []
+      }
+      recipe_categories: {
+        Row: { active: boolean; description: string | null; id: string; image_url: string | null; name: string; slug: string }
+        Insert: { active?: boolean; description?: string | null; id?: string; image_url?: string | null; name: string; slug: string }
+        Update: { active?: boolean; description?: string | null; id?: string; image_url?: string | null; name?: string; slug?: string }
+        Relationships: []
+      }
+      measurement_units: {
+        Row: { base_unit_code: string | null; code: string; conversion_factor: number | null; id: string; measurement_type: string; name: string }
+        Insert: { base_unit_code?: string | null; code: string; conversion_factor?: number | null; id?: string; measurement_type: string; name: string }
+        Update: { base_unit_code?: string | null; code?: string; conversion_factor?: number | null; id?: string; measurement_type?: string; name?: string }
+        Relationships: []
+      }
+      ingredients: {
+        Row: { active: boolean; canonical_name: string; category: string | null; created_at: string; default_unit_id: string | null; id: string; normalized_name: string }
+        Insert: { active?: boolean; canonical_name: string; category?: string | null; created_at?: string; default_unit_id?: string | null; id?: string; normalized_name: string }
+        Update: { active?: boolean; canonical_name?: string; category?: string | null; created_at?: string; default_unit_id?: string | null; id?: string; normalized_name?: string }
+        Relationships: []
+      }
+      recipe_sources: {
+        Row: { attribution: string | null; id: string; imported_at: string | null; license_type: string; name: string; permanent_storage_allowed: boolean; source_url: string | null }
+        Insert: { attribution?: string | null; id?: string; imported_at?: string | null; license_type: string; name: string; permanent_storage_allowed?: boolean; source_url?: string | null }
+        Update: { attribution?: string | null; id?: string; imported_at?: string | null; license_type?: string; name?: string; permanent_storage_allowed?: boolean; source_url?: string | null }
+        Relationships: []
+      }
+      recipes: {
+        Row: { cooking_time: number; created_at: string; created_by: string | null; cuisine_id: string | null; description: string | null; difficulty: string; edit_token: string; id: string; image_url: string | null; language: string; original_servings: number; preparation_time: number; slug: string; source_id: string | null; status: string; tips: string | null; title: string; total_time: number; updated_at: string; verification_status: string }
+        Insert: { cooking_time?: number; created_at?: string; created_by?: string | null; cuisine_id?: string | null; description?: string | null; difficulty: string; edit_token?: string; id?: string; image_url?: string | null; language?: string; original_servings: number; preparation_time?: number; slug: string; source_id?: string | null; status?: string; tips?: string | null; title: string; updated_at?: string; verification_status?: string }
+        Update: { cooking_time?: number; created_at?: string; created_by?: string | null; cuisine_id?: string | null; description?: string | null; difficulty?: string; edit_token?: string; id?: string; image_url?: string | null; language?: string; original_servings?: number; preparation_time?: number; slug?: string; source_id?: string | null; status?: string; tips?: string | null; title?: string; updated_at?: string; verification_status?: string }
+        Relationships: []
+      }
+      recipe_category_links: {
+        Row: { category_id: string; recipe_id: string }
+        Insert: { category_id: string; recipe_id: string }
+        Update: { category_id?: string; recipe_id?: string }
+        Relationships: [
+          { foreignKeyName: "recipe_category_links_category_id_fkey"; columns: ["category_id"]; isOneToOne: false; referencedRelation: "recipe_categories"; referencedColumns: ["id"] },
+          { foreignKeyName: "recipe_category_links_recipe_id_fkey"; columns: ["recipe_id"]; isOneToOne: false; referencedRelation: "recipes"; referencedColumns: ["id"] }
+        ]
+      }
+      recipe_references: {
+        Row: { created_at: string; id: string; locator: string | null; note: string | null; recipe_id: string; sort_order: number; source_id: string }
+        Insert: { created_at?: string; id?: string; locator?: string | null; note?: string | null; recipe_id: string; sort_order: number; source_id: string }
+        Update: { created_at?: string; id?: string; locator?: string | null; note?: string | null; recipe_id?: string; sort_order?: number; source_id?: string }
+        Relationships: [
+          { foreignKeyName: "recipe_references_recipe_id_fkey"; columns: ["recipe_id"]; isOneToOne: false; referencedRelation: "recipes"; referencedColumns: ["id"] },
+          { foreignKeyName: "recipe_references_source_id_fkey"; columns: ["source_id"]; isOneToOne: false; referencedRelation: "recipe_sources"; referencedColumns: ["id"] }
+        ]
+      }
+      recipe_ingredients: {
+        Row: { id: string; ingredient_id: string; optional: boolean; original_description: string | null; preparation_note: string | null; quantity: number | null; recipe_id: string; scaling_rule: string; sort_order: number; unit_id: string }
+        Insert: { id?: string; ingredient_id: string; optional?: boolean; original_description?: string | null; preparation_note?: string | null; quantity?: number | null; recipe_id: string; scaling_rule?: string; sort_order?: number; unit_id: string }
+        Update: { id?: string; ingredient_id?: string; optional?: boolean; original_description?: string | null; preparation_note?: string | null; quantity?: number | null; recipe_id?: string; scaling_rule?: string; sort_order?: number; unit_id?: string }
+        Relationships: []
+      }
+      recipe_steps: {
+        Row: { duration: number | null; id: string; image_url: string | null; instruction: string; recipe_id: string; step_number: number }
+        Insert: { duration?: number | null; id?: string; image_url?: string | null; instruction: string; recipe_id: string; step_number: number }
+        Update: { duration?: number | null; id?: string; image_url?: string | null; instruction?: string; recipe_id?: string; step_number?: number }
+        Relationships: []
+      }
+      recipe_favorites: {
+        Row: { created_at: string; recipe_id: string; user_id: string }
+        Insert: { created_at?: string; recipe_id: string; user_id?: string }
+        Update: { created_at?: string; recipe_id?: string; user_id?: string }
+        Relationships: []
+      }
+      recipe_views: {
+        Row: { id: string; recipe_id: string; user_id: string; viewed_at: string }
+        Insert: { id?: string; recipe_id: string; user_id?: string; viewed_at?: string }
+        Update: { id?: string; recipe_id?: string; user_id?: string; viewed_at?: string }
+        Relationships: []
+      }
+      product_packages: {
+        Row: { id: string; ingredient_id: string; is_default: boolean; package_name: string; package_quantity: number; sell_type: string; unit_id: string }
+        Insert: { id?: string; ingredient_id: string; is_default?: boolean; package_name: string; package_quantity: number; sell_type: string; unit_id: string }
+        Update: { id?: string; ingredient_id?: string; is_default?: boolean; package_name?: string; package_quantity?: number; sell_type?: string; unit_id?: string }
+        Relationships: []
+      }
+      private_snapshot_archives: {
+        Row: { archived_at: string; operation_id: string; payload_base64: string; user_id: string }
+        Insert: { archived_at?: string; operation_id: string; payload_base64: string; user_id: string }
+        Update: { archived_at?: string; operation_id?: string; payload_base64?: string; user_id?: string }
+        Relationships: []
+      }
+      private_snapshot_archive_usage: {
+        Row: { user_id: string; snapshot_count: number; encoded_bytes: number; generation: number }
+        Insert: { user_id: string; snapshot_count?: number; encoded_bytes?: number; generation?: number }
+        Update: { user_id?: string; snapshot_count?: number; encoded_bytes?: number; generation?: number }
+        Relationships: []
+      }
+      user_shopping_preferences: {
+        Row: { available_ingredients: Json; created_at: string; default_budget: number | null; default_days: number; experience: string; excluded_ingredients: string[]; meals: string[]; max_minutes: number | null; people: number; styles: string[]; updated_at: string; user_id: string }
+        Insert: { available_ingredients?: Json; created_at?: string; default_budget?: number | null; default_days?: number; experience?: string; excluded_ingredients?: string[]; meals?: string[]; max_minutes?: number | null; people?: number; styles?: string[]; updated_at?: string; user_id: string }
+        Update: { available_ingredients?: Json; created_at?: string; default_budget?: number | null; default_days?: number; experience?: string; excluded_ingredients?: string[]; meals?: string[]; max_minutes?: number | null; people?: number; styles?: string[]; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
+      meal_plans: {
+        Row: { created_at: string; id: string; profile_snapshot: Json; status: string; title: string; updated_at: string; user_id: string }
+        Insert: { created_at?: string; id?: string; profile_snapshot?: Json; status?: string; title: string; updated_at?: string; user_id?: string }
+        Update: { created_at?: string; id?: string; profile_snapshot?: Json; status?: string; title?: string; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
+      meal_plan_items: {
+        Row: { created_at: string; day_number: number; fixed: boolean; id: string; meal_type: string; plan_id: string; recipe_id: string; reused_from_item_id: string | null; servings: number; updated_at: string }
+        Insert: { created_at?: string; day_number: number; fixed?: boolean; id?: string; meal_type: string; plan_id: string; recipe_id: string; reused_from_item_id?: string | null; servings: number; updated_at?: string }
+        Update: { created_at?: string; day_number?: number; fixed?: boolean; id?: string; meal_type?: string; plan_id?: string; recipe_id?: string; reused_from_item_id?: string | null; servings?: number; updated_at?: string }
+        Relationships: []
+      }
+      pantry_items: {
+        Row: { acquired_at: string | null; category: string | null; created_at: string; expires_at: string | null; id: string; name: string; observations: string | null; quantity: number | null; storage_location: string | null; unit: string | null; updated_at: string; user_id: string }
+        Insert: { acquired_at?: string | null; category?: string | null; created_at?: string; expires_at?: string | null; id?: string; name: string; observations?: string | null; quantity?: number | null; storage_location?: string | null; unit?: string | null; updated_at?: string; user_id?: string }
+        Update: { acquired_at?: string | null; category?: string | null; created_at?: string; expires_at?: string | null; id?: string; name?: string; observations?: string | null; quantity?: number | null; storage_location?: string | null; unit?: string | null; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
       user_data: {
         Row: {
           budget: number
@@ -354,6 +474,32 @@ export type Database = {
     }
     Functions: {
       accept_space_invite: { Args: { _token: string }; Returns: string }
+      archive_private_snapshot: {
+        Args: { _expected_user_id: string; _expected_generation: number; _operation_id: string; _payload_base64: string }
+        Returns: { receipt_operation_id: string; archived_at: string }[]
+      }
+      delete_private_snapshot: { Args: { _expected_user_id: string; _expected_generation: number; _operation_id: string; _expected_payload_base64: string }; Returns: boolean }
+      save_recipe_draft: {
+        Args: { _recipe_id: string | null; _recipe: Json; _ingredients: Json; _steps: Json }
+        Returns: { id: string; slug: string }[]
+      }
+      save_recipe_draft_v2: {
+        Args: { _recipe_id: string | null; _expected_token: string | null; _recipe: Json; _ingredients: Json; _steps: Json }
+        Returns: { id: string; slug: string; edit_token: string }[]
+      }
+      save_recipe_draft_v3: {
+        Args: { _recipe_id: string | null; _expected_token: string | null; _recipe: Json; _ingredients: Json; _steps: Json }
+        Returns: { id: string; slug: string; edit_token: string }[]
+      }
+      save_recipe_draft_v4: {
+        Args: { _recipe_id: string | null; _expected_token: string | null; _recipe: Json; _ingredients: Json; _steps: Json }
+        Returns: { id: string; slug: string; edit_token: string }[]
+      }
+      search_recipes: {
+        Args: { search_term?: string; category_slug?: string | null; cuisine_slug?: string | null; page_size?: number; page_offset?: number; discovery_mode?: string; difficulty_filter?: string | null; max_minutes?: number | null; min_servings?: number | null }
+        Returns: Json[]
+      }
+      get_recipe_detail: { Args: { recipe_slug: string }; Returns: Json }
       is_space_member: {
         Args: { _space: string; _user: string }
         Returns: boolean

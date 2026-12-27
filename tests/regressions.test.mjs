@@ -226,6 +226,68 @@ test('switching accounts saves the previous local data without uploading it to t
   assert.equal(JSON.parse(local.getItem(prefix + 'account-bob')).items[0].id, 'private-bob');
 });
 
+test('partial localStorage transition fails closed and retry recovers exact bytes before switching accounts', async t => {
+  const backing = storage();
+  const rawItems = ' [ {"id":"private-bob","name":"á","price":1,"quantity":1,"checked":false} ] ';
+  const rawHistory = ' { invalid json preserved \n';
+  backing.setItem(prefix + 'data-owner', 'bob');
+  backing.setItem(prefix + 'items', rawItems);
+  backing.setItem(prefix + 'history', rawHistory);
+  let fail = true;
+  const local = {
+    ...backing,
+    removeItem(key) {
+      if (fail && key === prefix + 'history') {
+        fail = false;
+        throw new Error('simulated partial localStorage failure');
+      }
+      backing.removeItem(key);
+    },
+  };
+  let reads = 0;
+  const h = syncHarness({ local, pull: async () => { reads++; return { data: null, error: null }; } });
+  t.after(h.cleanup);
+  await flush();
+  assert.equal(h.states[2], true);
+  assert.equal(h.states[4], null);
+  assert.equal(reads, 0);
+  assert.equal(h.writes.length, 0);
+  assert.equal(local.getItem(prefix + 'data-owner'), 'bob');
+  assert.notEqual(local.getItem(prefix + 'owner-transition'), null);
+  assert.equal(local.getItem(prefix + 'items'), null); // failure occurred after a partial removal
+  h.online();
+  await h.tick();
+  assert.equal(h.states[2], false);
+  assert.equal(h.states[4], 'alice');
+  assert.equal(local.getItem(prefix + 'data-owner'), 'alice');
+  assert.equal(local.getItem(prefix + 'owner-transition'), null);
+  const backup = JSON.parse(local.getItem(prefix + 'account-raw-bob'));
+  assert.equal(backup[prefix + 'items'], rawItems);
+  assert.equal(backup[prefix + 'history'], rawHistory);
+  assert.deepEqual(h.writes[0].items, []);
+});
+
+test('guest data is backed up byte for byte without being associated with the new account', async t => {
+  const local = storage();
+  const rawItems = ' [ {"id":"guest","name":"Convidado","price":1,"quantity":1,"checked":false} ] ';
+  const rawHistory = 'not-json \n';
+  local.setItem(prefix + 'data-owner', 'guest');
+  local.setItem(prefix + 'items', rawItems);
+  local.setItem(prefix + 'history', rawHistory);
+  local.setItem(prefix + 'unclaimed-1', 'do not overwrite');
+  const h = syncHarness({ local, pull: async () => ({ data: null, error: null }) });
+  t.after(h.cleanup);
+  await flush();
+  assert.equal(local.getItem(prefix + 'unclaimed-1'), 'do not overwrite');
+  const backup = JSON.parse(local.getItem(prefix + 'unclaimed-2'));
+  assert.equal(backup[prefix + 'items'], rawItems);
+  assert.equal(backup[prefix + 'history'], rawHistory);
+  assert.equal(backup[prefix + 'budget'], null);
+  assert.equal(local.getItem(prefix + 'data-owner'), 'alice');
+  assert.deepEqual(h.writes[0].items, []);
+  assert.deepEqual(h.writes[0].history, []);
+});
+
 test('edits during an upload are sent afterwards without concurrent requests', async t => {
   const upload = deferred();
   let calls = 0;
@@ -265,6 +327,141 @@ test('totals round fractional amounts consistently and do not treat missing quan
   assert.equal(subtotal(null, 5), null);
   assert.equal(shoppingTotals([{ quantity: 3, price: 0.1 }, { quantity: null, price: 9 }]).real, 0.3);
   assert.equal(shoppingTotals([{ quantity: null, price: 9 }]).pending, 1);
+});
+
+test('recipe quantities scale, convert and round commercial packages correctly', () => {
+  const math = loadModule('src/lib/recipe-math.ts');
+  assert.equal(math.scaleQuantity(500, 4, 8), 1000);
+  assert.equal(math.convertQuantity(1000, 'g', 'kg'), 1);
+  assert.equal(math.convertQuantity(1000, 'ml', 'l'), 1);
+  assert.equal(math.convertQuantity(240, 'g', 'ml'), null);
+  assert.equal(math.convertQuantity(240, 'g', 'ml', 0.8), 300);
+  assert.equal(math.packagesFor(700, 1000), 1);
+  assert.equal(math.missingQuantity(700, 500), 200);
+});
+
+test('recipe list generation is idempotent for repeated confirmations', () => {
+  const localStorage = storage();
+  const api = loadModule('src/lib/storage.ts', { localStorage, window: new EventTarget(), Event });
+  const generated = [{ ...item('flour'), generationReference: undefined }];
+  assert.equal(api.addGeneratedItems(generated, 'operation-1'), 1);
+  assert.equal(api.addGeneratedItems(generated, 'operation-1'), 0);
+  assert.equal(api.loadItems().length, 1);
+});
+
+test('consolidates matching culinary measures before deducting stock and rounding packages', () => {
+  const { consolidateRecipeRequirements, missingQuantity, packagesFor } = loadModule('src/lib/recipe-math.ts');
+  const origin = (recipeId, ingredientId, quantity, unit) => ({ recipeId, recipeIngredientId: recipeId + ingredientId, ingredientId, quantity, unit });
+  const { groups, manual } = consolidateRecipeRequirements([
+    origin('torta', 'farinha', 300, 'g'),
+    origin('panqueca', 'farinha', 0.4, 'kg'),
+    origin('panqueca', 'farinha-integral', 200, 'g'),
+    origin('panqueca', 'farinha', 1, 'xicara'),
+    origin('torta', 'sal', null, 'a_gosto'),
+  ]);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].quantity, 700);
+  assert.equal(groups[0].origins.length, 2);
+  assert.equal(missingQuantity(groups[0].quantity, 500), 200);
+  assert.equal(packagesFor(missingQuantity(groups[0].quantity, 500), 1000), 1);
+  assert.equal(manual.length, 2);
+});
+
+test('ingredient review distinguishes flavoring, incomplete data and manual conversion', () => {
+  const { classifyRecipeMeasure } = loadModule('src/lib/recipe-math.ts');
+  assert.equal(classifyRecipeMeasure(null, 'indefinida', 'a gosto'), 'to_taste');
+  assert.equal(classifyRecipeMeasure(null, 'g', 'quantidade variável'), 'undefined_quantity');
+  assert.equal(classifyRecipeMeasure(2, 'indefinida', null), 'incomplete');
+  assert.equal(classifyRecipeMeasure(2, 'xicara', null), 'manual_conversion');
+  assert.equal(classifyRecipeMeasure(0.5, 'kg', null), 'direct');
+});
+
+test('Smart Planner excludes ingredients, respects stock and consolidates meal needs', () => {
+  const planner = loadModule('src/lib/smart-planner.ts');
+  const profile = {
+    people: 2, days: 3, budget: 150, meals: ['Almoço'], styles: [],
+    maxMinutes: 30, experience: 'basic', excludedIngredients: ['amendoim'], availableIngredients: { Arroz: 500 },
+  };
+  const recipe = {
+    id: 'r1', slug: 'arroz-frango', title: 'Arroz com frango', description: null,
+    image_url: null, total_time: 25, original_servings: 2, difficulty: 'Fácil',
+    ingredients: [
+      { id: 'ri1', quantity: 500, unit_code: 'g', original_description: null, optional: false, scaling_rule: 'linear',
+        ingredient: { id: 'i1', canonical_name: 'Arroz', category: 'Mercearia' }, package_quantity: 1000, package_unit_code: 'g' },
+    ],
+  };
+  assert.equal(planner.recipeMatchesProfile(recipe, profile), true);
+  const meal = { key: '1-Almoço', day: 1, meal: 'Almoço', recipe, servings: 4, fixed: false };
+  const consolidated = planner.consolidateMealIngredients([meal, { ...meal, key: '2-Almoço', day: 2 }], { Arroz: 500 });
+  assert.equal(consolidated.length, 1);
+  assert.equal(consolidated[0].quantity, 1500);
+  assert.equal(consolidated[0].requiredPackages, 2);
+  profile.excludedIngredients = ['arroz'];
+  assert.equal(planner.recipeMatchesProfile(recipe, profile), false);
+});
+
+test('Smart Planner isolates plans across user, logout, guest, and in-flight session changes', async () => {
+  const local = storage();
+  const planner = loadModule('src/lib/smart-planner.ts', {
+    localStorage: local, window: new EventTarget(), Event, AbortController,
+  });
+  const alice = { people: 1, days: 7, budget: 150, meals: ['Jantar'], styles: [], maxMinutes: 30,
+    experience: 'beginner', excludedIngredients: ['amendoim'], availableIngredients: {} };
+  const aliceRun = { profile: alice, meals: [{ key: 'a', recipe: { id: 'recipe-a' }, servings: 1 }] };
+  const aliceScope = planner.createPlannerSessionScope('alice');
+  assert.equal(aliceScope.saveProfile(alice), true);
+  assert.equal(aliceScope.saveRun(aliceRun), true);
+  assert.equal(aliceScope.loadRun().meals[0].recipe.id, 'recipe-a');
+
+  aliceScope.dispose();
+  const guestScope = planner.createPlannerSessionScope(null);
+  assert.equal(guestScope.loadProfile(), null);
+  assert.equal(guestScope.loadRun(), null);
+  const guestRun = { profile: alice, meals: [{ key: 'guest', recipe: { id: 'guest-recipe' }, servings: 1 }] };
+  assert.equal(guestScope.saveRun(guestRun), true);
+
+  const bob = { ...alice, people: 4, budget: 500 };
+  const bobScope = planner.createPlannerSessionScope('bob');
+  assert.equal(bobScope.loadProfile(), null);
+  assert.equal(bobScope.loadRun(), null);
+  assert.equal(bobScope.saveProfile(bob), true);
+  assert.equal(bobScope.saveRun({ profile: bob, meals: [{ key: 'b', recipe: { id: 'recipe-b' }, servings: 4 }] }), true);
+  assert.equal(bobScope.loadRun().meals[0].recipe.id, 'recipe-b');
+
+  const returningAlice = planner.createPlannerSessionScope('alice');
+  assert.equal(returningAlice.loadProfile().people, 1);
+  assert.equal(returningAlice.loadRun().meals[0].recipe.id, 'recipe-a');
+
+  let resolveRequest;
+  const oldRequest = new Promise(resolve => { resolveRequest = resolve; });
+  const oldSave = oldRequest.then(run => returningAlice.isActive() && returningAlice.saveRun(run));
+  returningAlice.dispose();
+  assert.equal(returningAlice.signal.aborted, true);
+  const nextBobSession = planner.createPlannerSessionScope('bob');
+  resolveRequest({ profile: alice, meals: [{ key: 'late', recipe: { id: 'late-alice' }, servings: 1 }] });
+  assert.equal(await oldSave, false);
+  assert.equal(nextBobSession.loadRun().meals[0].recipe.id, 'recipe-b');
+
+  guestScope.dispose();
+  const returningGuest = planner.createPlannerSessionScope(null);
+  assert.equal(returningGuest.loadRun().meals[0].recipe.id, 'guest-recipe');
+  assert.equal(returningGuest.loadRun().meals[0].recipe.id !== 'recipe-a', true);
+  assert.equal(returningGuest.loadRun().meals[0].recipe.id !== 'recipe-b', true);
+});
+
+test('disposed Smart Planner sessions cannot read or save state', () => {
+  const local = storage();
+  const planner = loadModule('src/lib/smart-planner.ts', {
+    localStorage: local, window: new EventTarget(), Event, AbortController,
+  });
+  const profile = { people: 1, days: 7, budget: null, meals: [], styles: [], maxMinutes: null,
+    experience: 'beginner', excludedIngredients: [], availableIngredients: {} };
+  const scope = planner.createPlannerSessionScope('alice');
+  scope.saveProfile(profile);
+  scope.dispose();
+  assert.equal(scope.loadProfile(), null);
+  assert.equal(scope.saveProfile({ ...profile, people: 3 }), false);
+  assert.equal(planner.loadPlannerProfile('alice').people, 1);
 });
 
 test('concurrent cloud edit blocks upload until user chooses, preserving both versions', async t => {

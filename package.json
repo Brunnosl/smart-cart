@@ -3,10 +3,14 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "overrides": {
     "tar": "^7.5.21",
-    "xcode": { "uuid": "^11.1.1" },
+    "xcode": {
+      "uuid": "^11.1.1"
+    },
     "sharp": "^0.35.4"
   },
   "scripts": {
@@ -103,7 +107,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "wrangler": "4.147.0",
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.5.2",
     "@electric-sql/pglite": "^0.5.8",
@@ -114,12 +117,14 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.4",
+    "ajv": "^8.21.0",
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "^7.3.1"
+    "vite": "^7.3.8",
+    "wrangler": "4.147.0"
   }
 }

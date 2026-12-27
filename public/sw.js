@@ -1,12 +1,8 @@
-// Service worker for "Lista Inteligente"
-// - Precache app shell for offline use
-// - Network-first for navigations with offline fallback
-// - Stale-while-revalidate for static assets
-const CACHE = "lista-inteligente-v4";
-const OFFLINE_URL = "/";
+// Only static assets and the generic offline page are stored.
+const CACHE = "lista-inteligente-v6";
+const OFFLINE_URL = "/offline.html";
 const ASSETS = [
-  "/",
-  "/historico",
+  OFFLINE_URL,
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
@@ -14,62 +10,58 @@ const ASSETS = [
   "/favicon.ico",
 ];
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {})
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith("lista-inteligente-") && k !== CACHE).map((k) => caches.delete(k)))
-    )
+      Promise.all(keys.filter((key) => key.startsWith("lista-inteligente-") && key !== CACHE).map((key) => caches.delete(key)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Never persist auth callbacks, API responses, invite tokens or private routes.
-  const publicPage = ["/", "/historico", "/configuracoes"].includes(url.pathname) && !url.search;
-  const staticAsset = url.pathname.startsWith("/assets/") || ASSETS.includes(url.pathname) && url.pathname !== "/" && url.pathname !== "/historico";
-  if (req.mode === "navigate" ? !publicPage : !staticAsset) return;
 
-  // Navigation: network-first, fall back to cached shell
-  if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (!res.ok) throw new Error("Navigation unavailable");
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(async () => {
-          const cached = await caches.match(req);
-          return cached || (await caches.match(OFFLINE_URL)) || Response.error();
-        })
-    );
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(async () => {
+      try {
+        const response = await (await caches.open(CACHE)).match(OFFLINE_URL);
+        if (!response) return Response.error();
+        return new Response(response.body, {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+        });
+      } catch {
+        console.warn("Não foi possível carregar a página offline.");
+        return Response.error();
+      }
+    }));
     return;
   }
 
-  // Static: stale-while-revalidate
-  e.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (!res.ok) return cached || res;
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => cached || Response.error());
-      return cached || fetchPromise;
-    })
+  const staticAsset = !url.search && (ASSETS.includes(url.pathname) ||
+    (url.pathname.startsWith("/assets/") && /\.(?:js|css|woff2?|png|svg|webp|ico)$/.test(url.pathname)));
+  if (!staticAsset) return;
+
+  const cached = caches.open(CACHE);
+  const network = fetch(request);
+  event.waitUntil(network.then((response) => {
+    if (response.ok && !response.headers.get("content-type")?.toLowerCase().includes("text/html")) {
+      return cached.then((cache) => cache.put(request, response.clone()));
+    }
+  }).catch((error) => {
+    if (self.navigator.onLine) console.warn("Não foi possível atualizar o cache estático.", error);
+  }));
+  event.respondWith(
+    cached.then((cache) => cache.match(request)).catch(() => undefined).then((response) =>
+      response || network.catch(() => Response.error())
+    )
   );
 });

@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Smart Cart recipe import v1",
+  "type": "object",
+  "required": ["schema_version", "recipes"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "recipes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/recipe" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "nonempty": { "type": "string", "pattern": "\\S" },
+    "recipe": {
+      "type": "object",
+      "required": ["title", "slug", "cuisine", "category", "difficulty", "original_servings", "estimated_total_minutes", "ingredients", "steps"],
+      "properties": {
+        "title": { "$ref": "#/definitions/nonempty" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "cuisine": { "$ref": "#/definitions/nonempty" },
+        "category": { "$ref": "#/definitions/nonempty" },
+        "difficulty": { "enum": ["Fácil", "Média", "Difícil", "facil", "media", "dificil"] },
+        "original_servings": { "type": "integer", "minimum": 1 },
+        "estimated_total_minutes": { "type": "integer", "minimum": 0 },
+        "time_note": { "type": ["string", "null"] },
+        "reference_urls": { "type": "array", "items": { "type": "string", "pattern": "^https?://" } },
+        "ingredients": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "$ref": "#/definitions/nonempty" },
+              "quantity": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "unit": { "enum": ["g", "kg", "ml", "l", "un", "pacote", "caixa", "xicara", "colher_sopa", "colher_cha", "pitada", "a_gosto", "indefinida", "", null] },
+              "quantity_text": { "type": ["string", "null"] },
+              "note": { "type": ["string", "null"] },
+              "optional": { "type": "boolean" },
+              "scaling_rule": { "enum": ["linear", "fixed", "to_taste"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["instruction"],
+            "properties": {
+              "instruction": { "$ref": "#/definitions/nonempty" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

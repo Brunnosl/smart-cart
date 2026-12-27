@@ -1,18 +1,25 @@
 import { useT } from "@/lib/i18n";
+import { brl } from "@/lib/shopping-math";
 
 interface TotalDisplayProps {
   total: number;
   budget: number;
   overBudget: boolean;
   budgetPercent: number;
+  itemCount: number;
+  pendingCount: number;
+  onSetBudget: () => void;
+  marketMode: boolean;
+  remainingTotal: number;
+  remainingPriced: boolean;
 }
 
-export function TotalDisplay({ total, budget, overBudget, budgetPercent }: TotalDisplayProps) {
+export function TotalDisplay({ total, budget, overBudget, budgetPercent, itemCount, pendingCount, onSetBudget, marketMode, remainingTotal, remainingPriced }: TotalDisplayProps) {
   const { t } = useT();
 
   const getBudgetColor = () => {
     if (budgetPercent >= 100) return "bg-destructive";
-    if (budgetPercent >= 75) return "bg-warning";
+    if (budgetPercent >= 80) return "bg-warning";
     return "bg-success";
   };
 
@@ -32,11 +39,17 @@ export function TotalDisplay({ total, budget, overBudget, budgetPercent }: Total
   return (
     <div className="total-card text-center py-6">
       <p className="text-sm font-medium text-muted-foreground tracking-wide uppercase mb-1">
-        {t("total.label")}
+        {marketMode ? "Total confirmado" : t("total.label")}
       </p>
       <p className={`text-5xl font-bold tracking-tight transition-colors duration-300 ${totalColor}`}>
-        R$ {total.toFixed(2).replace(".", ",")}
+        {itemCount > 0 && pendingCount === itemCount ? "Preço pendente" : brl(total)}
       </p>
+      <p className="mt-2 text-sm text-muted-foreground">{itemCount} produtos · {pendingCount} com preço ou quantidade pendente</p>
+      {remainingPriced && <p className="mt-2 text-sm text-muted-foreground">Pendentes com preço · {brl(remainingTotal)}</p>}
+      {budget === 0 && <button type="button" onClick={onSetBudget} className="mt-2 min-h-11 text-sm font-semibold text-primary">Adicionar orçamento</button>}
+      {budget > 0 && itemCount > pendingCount && <p className="mt-2 text-sm font-medium">
+        {pendingCount ? "Saldo parcial" : "Saldo estimado"} · {brl(budget - total)}
+      </p>}
 
       {budget > 0 && (
         <div className="mt-4 px-2">

@@ -2,9 +2,9 @@
 
 Projeto: `smart-cart`, região São Paulo (`sa-east-1`), organização `brunnohp98@gmail.com's Org`, plano gratuito.
 
-- Referência: `echwsmckksceinluxcyl`
-- Painel: https://supabase.com/dashboard/project/echwsmckksceinluxcyl
-- API: https://echwsmckksceinluxcyl.supabase.co
+- Referência: `lnaqxiqplmanvcnqkgmp`
+- Painel: https://supabase.com/dashboard/project/lnaqxiqplmanvcnqkgmp
+- API: https://lnaqxiqplmanvcnqkgmp.supabase.co
 
 O `.env` local contém a URL e a chave pública. Não use chaves secretas ou `service_role` em variáveis `VITE_*`. A estrutura existente é reaproveitada pelas 16 migrações em `supabase/migrations`; registros do projeto anterior não são importados. A cópia arquivada em `smart-cart-main/` não é o aplicativo ativo.
 
@@ -40,7 +40,7 @@ O botão Google usa diretamente `supabase.auth.signInWithOAuth`, tanto na web co
 5. Em origens JavaScript autorizadas, adicione `http://localhost:5173` e `http://127.0.0.1:5173`.
 6. Em URIs de redirecionamento autorizados, adicione exatamente:
 
-   `https://echwsmckksceinluxcyl.supabase.co/auth/v1/callback`
+   `https://lnaqxiqplmanvcnqkgmp.supabase.co/auth/v1/callback`
 
 7. Em Authentication > Sign In / Providers > Google no Supabase, habilite o provedor e salve Client ID e Client Secret diretamente no painel. Não envie o Client Secret pelo chat nem o coloque no frontend.
 8. Depois de salvar, execute `npm.cmd run check:backend` e teste o botão Google no navegador.

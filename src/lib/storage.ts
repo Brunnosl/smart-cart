@@ -11,6 +11,15 @@ export interface ShoppingItem {
   unit?: Unit;
   checked: boolean;
   category?: import("@/lib/categories").ItemCategory;
+  recipeOrigins?: { recipeId: string; recipeTitle: string; recipeIngredientId: string; requiredQuantity: number | null; unit: string }[];
+  generationReference?: string;
+}
+
+export function addGeneratedItems(items: ShoppingItem[], generationReference: string): number {
+  const current = loadItems();
+  if (current.some(item => item.generationReference === generationReference)) return 0;
+  saveItems([...items.map(item => ({ ...item, generationReference })), ...current]);
+  return items.length;
 }
 
 export interface ShoppingList {

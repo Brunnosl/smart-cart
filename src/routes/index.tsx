@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Settings, ShoppingCart, X, Moon, Sun, Share2, Wallet } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Settings, ShoppingCart, X, Moon, Sun, Share2, Wallet, Sparkles } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { TotalDisplay } from "@/components/TotalDisplay";
 import { AddItemForm } from "@/components/AddItemForm";
@@ -20,6 +20,11 @@ import { useT } from "@/lib/i18n";
 import { useProfile } from "@/hooks/use-profile";
 import { UserAvatar } from "@/components/UserAvatar";
 import { formatDecimalInput, parseDecimalInput } from "@/lib/number-input";
+import { SMART_SPACES_ENABLED } from "@/lib/features";
+import { brl, shoppingTotals } from "@/lib/shopping-math";
+import { CATEGORIES, inferCategory } from "@/lib/categories";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "sonner";
 
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor,
@@ -50,7 +55,7 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const {
-    items, total, budget, budgetPercent, overBudget,
+    items, total, budget,
     suggestions, addItem, removeItem, toggleItem,
     updateItem, setBudget, replaceItems, reorderItems, loaded,
   } = useShoppingList();
@@ -63,6 +68,11 @@ function HomePage() {
   const [budgetInput, setBudgetInput] = useState("");
   const [showShare, setShowShare] = useState(false);
   const [market, setMarket] = useState("");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const checkoutLock = useRef(false);
+  const [filter, setFilter] = useState<"all" | "pending" | "checked">("all");
+  const [grouped, setGrouped] = useState(false);
+  const [splitChecked, setSplitChecked] = useState(false);
   const { vibrate } = useHapticFeedback();
 
   useEffect(() => {
@@ -92,16 +102,37 @@ function HomePage() {
   };
 
   const checkedCount = items.filter(i => i.checked).length;
+  const financialItems = marketMode ? items.filter(item => item.checked) : items;
+  const financialTotals = shoppingTotals(financialItems);
+  const confirmedPercent = budget > 0 ? Math.min(100, financialTotals.real / budget * 100) : 0;
+  const visibleItems = items.filter(item => !marketMode || filter === "all" || item.checked === (filter === "checked"));
+  const separated = marketMode && splitChecked && filter === "all";
+  const pendingSection = separated ? visibleItems.filter(item => !item.checked) : visibleItems;
+  const groups = grouped ? CATEGORIES.map(category => ({
+    id: category.id, label: category.label,
+    items: pendingSection.filter(item => (item.category ?? inferCategory(item.name)) === category.id),
+  })).filter(group => group.items.length) : [{ id: "all", label: "", items: pendingSection }];
+  const renderItem = (item: typeof items[number]) => (
+    <SortableItem key={item.id} id={item.id} disabled={marketMode || grouped}>
+      <ShoppingItemCard item={item} onToggle={toggleItem} onRemove={removeItem} onUpdate={updateItem} marketMode={marketMode} />
+    </SortableItem>
+  );
 
   const handleFinish = () => {
     const purchased = items.filter(i => i.checked);
-    if (purchased.length === 0) return;
-    vibrate(30);
-    finishShopping(purchased, market);
-    // Itens não marcados continuam na lista para a próxima compra
-    replaceItems(items.filter(i => !i.checked));
-    setMarket("");
-    setMarketMode(false);
+    if (!purchased.length || checkoutLock.current) return;
+    checkoutLock.current = true;
+    try {
+      finishShopping(purchased, market);
+      replaceItems(items.filter(i => !i.checked));
+      vibrate(30);
+      setCheckoutOpen(false);
+      setMarket("");
+      setMarketMode(false);
+    } catch {
+      checkoutLock.current = false;
+      toast.error("Não foi possível salvar a compra neste dispositivo.");
+    }
   };
 
   const handleSetBudget = () => {
@@ -114,6 +145,8 @@ function HomePage() {
 
   const handleEnterMarket = () => {
     vibrate(20);
+    checkoutLock.current = false;
+    setFilter("all");
     setMarketMode(true);
   };
 
@@ -128,7 +161,7 @@ function HomePage() {
 
   return (
     <div className="min-h-screen bg-background transition-colors duration-300">
-      <div className="max-w-lg mx-auto px-4 pb-24">
+      <div className={`mx-auto max-w-lg px-4 ${marketMode ? "pb-44" : "pb-24"}`}>
         <header className="shopping-header">
           <div className="flex items-center gap-3 min-w-0">
             <div className="app-logo"><ShoppingCart size={23} strokeWidth={2.2} /></div>
@@ -158,6 +191,19 @@ function HomePage() {
         </div>
 
         <OfflineBanner />
+
+        <Link
+          to="/planejador"
+          className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-foreground card-shadow"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Sparkles size={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-sm">Não sei o que comprar</strong>
+            <span className="block text-xs text-muted-foreground">Planeje refeições e gere sua lista.</span>
+          </span>
+        </Link>
 
         {/* Budget Input */}
         {showBudgetInput && (
@@ -194,11 +240,26 @@ function HomePage() {
           defaultText={formatListAsText(items, total, t)}
         />
         <TotalDisplay
-          total={total}
+          total={financialTotals.real}
           budget={budget}
-          overBudget={overBudget}
-          budgetPercent={budgetPercent}
+          overBudget={budget > 0 && financialTotals.real >= budget}
+          budgetPercent={confirmedPercent}
+          itemCount={financialItems.length}
+          pendingCount={financialTotals.pending}
+          marketMode={marketMode}
+          remainingTotal={marketMode ? shoppingTotals(items.filter(item => !item.checked)).real : 0}
+          remainingPriced={marketMode && items.some(item => !item.checked && item.price !== null && item.quantity !== null)}
+          onSetBudget={() => { setBudgetInput(""); setShowBudgetInput(true); }}
         />
+        {marketMode && items.length > 0 && <section className="mb-4 rounded-2xl border bg-card p-4">
+          <label htmlFor="purchase-progress" className="block text-sm font-medium">{checkedCount} de {items.length} produtos comprados</label>
+          <progress id="purchase-progress" value={checkedCount} max={items.length} className="mt-2 block h-2 w-full accent-primary" />
+        </section>}
+        {!marketMode && SMART_SPACES_ENABLED && (
+          <Link to="/spaces" className="mb-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+            {t("spaces.header")}
+          </Link>
+        )}
 
         {/* Add Item */}
         <section aria-labelledby="section-add" className="mb-4">
@@ -227,14 +288,6 @@ function HomePage() {
               </button>
             )}
 
-            {marketMode && checkedCount > 0 && (
-              <button
-                onClick={handleFinish}
-                className="px-4 py-2 rounded-full bg-success text-success-foreground text-sm font-medium hover:opacity-90 active:scale-95 transition-all"
-              >
-                {t("mode.finish")}
-              </button>
-            )}
           </div>
         )}
 
@@ -265,23 +318,31 @@ function HomePage() {
         {/* Items List */}
         <section aria-labelledby="section-items">
           <h2 id="section-items" className="sr-only">{t("section.items")}</h2>
+          {items.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            {marketMode && (["all", "pending", "checked"] as const).map((option, index) => (
+              <button key={option} type="button" aria-pressed={filter === option} onClick={() => setFilter(option)}
+                className="min-h-11 rounded-xl border px-3 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                {["Todos", "Pendentes", "Comprados"][index]}
+              </button>
+            ))}
+            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={grouped} onChange={event => setGrouped(event.target.checked)} /> Por setor</label>
+            {marketMode && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={splitChecked} onChange={event => setSplitChecked(event.target.checked)} /> Separar comprados</label>}
+          </div>}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-2">
-                {items.map(item => (
-                  <SortableItem key={item.id} id={item.id} disabled={marketMode}>
-                    <ShoppingItemCard
-                      item={item}
-                      onToggle={toggleItem}
-                      onRemove={removeItem}
-                      onUpdate={updateItem}
-                      marketMode={marketMode}
-                    />
-                  </SortableItem>
-                ))}
+            <SortableContext items={visibleItems.map(i => i.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-3">{groups.map(group => grouped ?
+                <details key={group.id} open className="rounded-2xl border p-2">
+                  <summary className="cursor-pointer p-2 font-semibold">{group.label} <span className="text-sm font-normal text-muted-foreground">· {group.items.filter(item => !item.checked).length} pendentes</span></summary>
+                  <div className="space-y-2">{group.items.map(renderItem)}</div>
+                </details> : <div key={group.id} className="space-y-2">{group.items.map(renderItem)}</div>)}
+                {separated && visibleItems.some(item => item.checked) && <details className="rounded-2xl border p-2">
+                  <summary className="cursor-pointer p-2 font-semibold">Comprados · {checkedCount}</summary>
+                  <div className="space-y-2">{visibleItems.filter(item => item.checked).map(renderItem)}</div>
+                </details>}
               </div>
             </SortableContext>
           </DndContext>
+          {marketMode && items.length > 0 && !visibleItems.length && <p className="py-5 text-sm text-muted-foreground">Nenhum produto neste filtro.</p>}
         </section>
 
 
@@ -309,6 +370,31 @@ function HomePage() {
           </div>
         )}
       </div>
+      {marketMode && <aside className="market-checkout" aria-label="Finalização da compra">
+        <div className="min-w-0"><p className="text-xs text-muted-foreground">{checkedCount} comprados</p>
+          <p className="font-bold tabular-nums">{checkedCount > 0 && financialTotals.pending === checkedCount ? "Preço pendente" : brl(financialTotals.real)}</p></div>
+        <button type="button" disabled={!checkedCount} onClick={() => setCheckoutOpen(true)}
+          className="min-h-11 shrink-0 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">{t("mode.finish")}</button>
+      </aside>}
+      <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
+        <DialogContent>
+          <DialogTitle>Conferir compra</DialogTitle>
+          <DialogDescription>Os produtos pendentes ficam na sua lista.</DialogDescription>
+          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-sm">
+            <dt>Supermercado</dt><dd>{market.trim() || "Não informado"}</dd>
+            <dt>Total confirmado</dt><dd>{checkedCount > financialTotals.pending ? brl(financialTotals.real) : "Preço pendente"}</dd>
+            <dt>Orçamento</dt><dd>{budget > 0 ? brl(budget) : "Não definido"}</dd>
+            {budget > 0 && checkedCount > financialTotals.pending && <><dt>{budget < financialTotals.real ? "Valor excedido" : financialTotals.pending ? "Saldo parcial" : "Saldo"}</dt><dd>{brl(Math.abs(budget - financialTotals.real))}</dd></>}
+            <dt>Produtos comprados</dt><dd>{checkedCount}</dd>
+            <dt>Produtos pendentes</dt><dd>{items.length - checkedCount}</dd>
+            <dt>Comprados sem preço</dt><dd>{financialItems.filter(item => item.price === null).length}</dd>
+          </dl>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setCheckoutOpen(false)} className="min-h-11 rounded-xl border px-3 text-sm">Continuar compra</button>
+            <button type="button" disabled={!checkedCount} onClick={handleFinish} className="min-h-11 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground">Confirmar compra</button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

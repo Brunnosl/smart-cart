@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "recipes": [
+    {
+      "title": "Receita de teste um ñ",
+      "slug": "receita-de-teste-um",
+      "cuisine": "Brasil",
+      "category": "Teste",
+      "difficulty": "Fácil",
+      "original_servings": 2,
+      "preparation_time": 10,
+      "cooking_time": 0,
+      "estimated_total_minutes": 15,
+      "time_note": "Tempo estimado de teste.",
+      "reference_urls": ["https://example.test/receita-um", "http://example.test/outra-referencia"],
+      "ingredients": [
+        { "name": "Ingrediente de teste", "quantity": 0.001, "unit": "un", "note": "teste" }
+      ],
+      "steps": [
+        { "instruction": "Preparar ingrediente de teste." }
+      ]
+    },
+    {
+      "title": "Receita de teste dois",
+      "slug": "receita-de-teste-dois",
+      "cuisine": "Brasil",
+      "category": "Teste",
+      "difficulty": "Média",
+      "original_servings": 3,
+      "preparation_time": 5,
+      "cooking_time": 20,
+      "estimated_total_minutes": 25,
+      "ingredients": [
+        { "name": "Outro ingrediente de teste", "quantity": 99999999999.999, "unit": "g" }
+      ],
+      "steps": [
+        { "instruction": "Preparar outro ingrediente de teste." }
+      ]
+    }
+  ]
+}

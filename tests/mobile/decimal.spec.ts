@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 for (const width of [320, 390, 412]) {
   test.describe(`touch screen ${width}px`, () => {
@@ -41,7 +41,8 @@ for (const width of [320, 390, 412]) {
       await page.getByRole("button", { name: /Ir para o mercado/ }).tap();
       await page.getByRole("button", { name: "Marcar como comprado", exact: true }).first().tap();
       await page.getByRole("button", { name: /Finalizar/ }).tap();
-      await page.getByRole("navigation").getByRole("link", { name: "Histórico" }).tap();
+      await page.getByRole("button", { name: "Confirmar compra" }).tap();
+      await page.getByRole("navigation").getByRole("link", { name: "Economia" }).tap();
       await expect(page.getByText("R$ 39,90").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect(errors).toEqual([]);

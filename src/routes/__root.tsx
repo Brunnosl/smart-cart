@@ -1,10 +1,12 @@
-import { Outlet, Link, ClientOnly, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Outlet, Link, Navigate, ClientOnly, createRootRoute, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { I18nProvider, useT } from "@/lib/i18n";
 import { CloudSyncBridge } from "@/components/CloudSyncBridge";
 import { Toaster } from "@/components/ui/sonner";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { NativeBridge } from "@/components/NativeBridge";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { useCloudSync } from "@/hooks/use-cloud-sync";
 
 import appCss from "../styles.css?url";
 
@@ -140,17 +142,71 @@ function RootComponent() {
   }, []);
   const content = (
     <I18nProvider>
+      <AuthProvider>
       <CloudSyncBridge>
       <NativeBridge />
-      <main className="app-content">
-        <Outlet />
-      </main>
-      <MobileNavigation />
+      <AuthenticatedContent />
       <Toaster />
       </CloudSyncBridge>
+      </AuthProvider>
     </I18nProvider>
   );
   // The native SPA reuses one HTML shell for every route. Defer route-dependent
   // content until hydration so its Suspense boundaries and navigation match.
   return import.meta.env.MOBILE_BUILD ? <ClientOnly>{content}</ClientOnly> : content;
+}
+
+function AuthenticatedContent() {
+  const { t } = useT();
+  const { ready, user, verificationError, retry, recoveryPending, nativeError, retryNativeInitialization } = useAuth();
+  const { preparedOwner, syncError } = useCloudSync();
+  const [hydrated, setHydrated] = useState(false);
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const matchedRoute = useRouterState({ select: state => state.matches[state.matches.length - 1]?.routeId });
+  const publicRoute = pathname === matchedRoute && ["/login", "/recuperar-senha", "/auth/reset", "/auth/confirm"].includes(pathname);
+
+  useEffect(() => { setHydrated(true); }, []);
+
+  if (nativeError) return <main className="flex min-h-screen items-center justify-center p-6 text-center">
+    <div role="alert" className="grid gap-4">
+      <p>{t("auth.native_init_error")}</p>
+      <button type="button" onClick={retryNativeInitialization} className="min-h-11 rounded-xl bg-primary px-4 text-primary-foreground">{t("auth.retry")}</button>
+    </div>
+  </main>;
+  if (recoveryPending && pathname !== "/auth/reset") return <Navigate to="/auth/reset" replace />;
+  // During a transition, location may already be public while Outlet still
+  // renders the preceding private match. Never expose that stale Outlet.
+  if ([ "/login", "/recuperar-senha", "/auth/reset", "/auth/confirm" ].includes(pathname) && !publicRoute) return <AuthLoading />;
+  if (publicRoute && !hydrated) return <AuthLoading />;
+  if (publicRoute) return <main className="app-content"><Outlet /></main>;
+  if (!ready) return <AuthLoading />;
+  if (verificationError) {
+    return <main className="flex min-h-screen items-center justify-center p-6 text-center">
+      <div role="alert" className="grid gap-4">
+        <p>Não foi possível verificar sua sessão. Conecte-se à internet e tente novamente.</p>
+        <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-primary px-4 text-primary-foreground">Tentar novamente</button>
+      </div>
+    </main>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (preparedOwner !== user.id) {
+    if (syncError) return <main className="flex min-h-screen items-center justify-center p-6 text-center">
+      <div role="alert" className="grid gap-4">
+        <p>Não foi possível preparar os dados desta conta neste dispositivo.</p>
+        <button type="button" onClick={() => window.dispatchEvent(new Event("online"))}
+          className="min-h-11 rounded-xl bg-primary px-4 text-primary-foreground">Tentar novamente</button>
+      </div>
+    </main>;
+    return <AuthLoading />;
+  }
+  return <>
+    <main className="app-content"><Outlet /></main>
+    <MobileNavigation />
+  </>;
+}
+
+function AuthLoading() {
+  return <main className="flex min-h-screen items-center justify-center p-6">
+    <p role="status">Verificando sua sessão…</p>
+  </main>;
 }
