@@ -29,7 +29,14 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   for (const file of readdirSync(directory).filter(f => f.endsWith('.sql')).sort()) {
     await db.exec(readFileSync(new URL(file, directory), 'utf8'));
   }
+  await db.exec(readFileSync(new URL('20261230180000_recipe_child_visibility.sql', directory), 'utf8'));
+  await db.exec(readFileSync(new URL('20261230183000_recipe_data_integrity.sql', directory), 'utf8'));
   await db.exec(readFileSync(new URL('20261226223000_recipe_import_source_times.sql', directory), 'utf8'));
+  assert.equal((await db.query(`
+    SELECT is_nullable
+    FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='recipe_import_runs' AND column_name='imported_by'
+  `)).rows[0].is_nullable, 'YES');
   const childTriggerFunction = (await db.query(`
     SELECT prosecdef AS security_definer, proconfig
     FROM pg_catalog.pg_proc
@@ -79,6 +86,17 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   await db.exec(fixtureSql);
   const imported = (await db.query("SELECT slug,status,verification_status FROM public.recipes WHERE slug LIKE 'receita-de-teste-%' ORDER BY slug")).rows;
   assert.deepEqual(imported.map(row => [row.status, row.verification_status]), [['draft', 'pending'], ['draft', 'pending']]);
+  const firstAudit = (await db.query(`
+    SELECT file_name,file_hash,dry_run,total_recipes,imported_recipes,skipped_recipes,error_count
+    FROM public.recipe_import_runs
+  `)).rows[0];
+  assert.deepEqual({
+    ...firstAudit,
+    file_hash: /^[0-9a-f]{64}$/.test(firstAudit.file_hash),
+  }, {
+    file_name: 'recipe-import-v2.json', file_hash: true, dry_run: false,
+    total_recipes: 2, imported_recipes: 2, skipped_recipes: 0, error_count: 0,
+  });
   assert.deepEqual((await db.query(`
     SELECT count(*)::int AS total,
       count(*) FILTER (WHERE snapshots.edit_token <> recipes.edit_token)::int AS rotated
@@ -129,6 +147,13 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   const notices = [];
   await db.exec(fixtureSql, { onNotice: notice => notices.push(notice.message) });
   assert.equal(notices.filter(message => message.includes('RECIPE_IMPORT_SKIPPED')).length, 2);
+  assert.deepEqual((await db.query(`
+    SELECT total_recipes,imported_recipes,skipped_recipes,error_count
+    FROM public.recipe_import_runs ORDER BY imported_recipes DESC
+  `)).rows, [
+    { total_recipes: 2, imported_recipes: 2, skipped_recipes: 0, error_count: 0 },
+    { total_recipes: 2, imported_recipes: 0, skipped_recipes: 2, error_count: 0 },
+  ]);
   assert.ok(notices.some(message => message.includes('index=0') && message.includes('receita-de-teste-um')));
   assert.deepEqual((await db.query(
     'SELECT tips,estimated_total_minutes,time_note FROM public.recipes WHERE id=$1', [firstImport.id],
@@ -223,6 +248,66 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
     [JSON.stringify(draftInput), JSON.stringify(ingredients), JSON.stringify(steps)],
   )).rows[0];
   assert.equal(savedDraft.slug, 'atomic-draft');
+  await db.exec('RESET ROLE');
+  await db.query(
+    "INSERT INTO public.recipes(id,slug,title,original_servings,difficulty,status,verification_status) VALUES ($1,'meal-plan-visibility-fixture','Meal plan fixture',1,'Fácil','published','verified')",
+    ['00000000-0000-4000-8000-000000000099'],
+  );
+  await asUser(alice);
+  const mealPlan = (await db.query(
+    "INSERT INTO public.meal_plans(user_id,title) VALUES ($1,'Recipe visibility test') RETURNING id",
+    [alice],
+  )).rows[0];
+  const publicMealItem = (await db.query(`
+    INSERT INTO public.meal_plan_items(plan_id,recipe_id,day_number,meal_type,servings)
+    VALUES ($1,$2,1,'dinner',1) RETURNING id
+  `, [mealPlan.id, '00000000-0000-4000-8000-000000000099'])).rows[0];
+  await db.query(
+    "UPDATE public.recipes SET status='archived' WHERE id=$1",
+    ['00000000-0000-4000-8000-000000000099'],
+  );
+  await assert.rejects(db.query(`
+    INSERT INTO public.meal_plan_items(plan_id,recipe_id,day_number,meal_type,servings)
+    VALUES ($1,$2,2,'dinner',1)
+  `, [mealPlan.id, savedDraft.id]), /row-level security/);
+  await assert.rejects(db.query(
+    'UPDATE public.meal_plan_items SET recipe_id=$1 WHERE id=$2',
+    [savedDraft.id, publicMealItem.id],
+  ), /row-level security/);
+  await db.query(
+    'DELETE FROM public.meal_plan_items WHERE id=$1', [publicMealItem.id],
+  );
+  await db.query(
+    'DELETE FROM public.meal_plans WHERE id=$1', [mealPlan.id],
+  );
+  await db.exec('RESET ROLE');
+  await db.query(
+    'DELETE FROM public.recipes WHERE id=$1', ['00000000-0000-4000-8000-000000000099'],
+  );
+  await db.query("SELECT set_config('request.jwt.claims', $1, false)", [JSON.stringify({})]);
+  await asUser(alice);
+  assert.deepEqual((await db.query(`
+    SELECT
+      (SELECT count(*)::int FROM public.recipe_ingredients WHERE recipe_id=$1) AS ingredients,
+      (SELECT count(*)::int FROM public.recipe_steps WHERE recipe_id=$1) AS steps
+  `, [savedDraft.id])).rows[0], { ingredients: 1, steps: 1 });
+  await asUser(bob);
+  assert.deepEqual((await db.query(`
+    SELECT
+      (SELECT count(*)::int FROM public.recipe_ingredients WHERE recipe_id=$1) AS ingredients,
+      (SELECT count(*)::int FROM public.recipe_steps WHERE recipe_id=$1) AS steps,
+      (SELECT count(*)::int FROM public.recipe_category_links WHERE recipe_id=$1) AS categories
+  `, [savedDraft.id])).rows[0], { ingredients: 0, steps: 0, categories: 0 });
+  const [publicRecipe] = (await db.query(
+    "SELECT id FROM public.recipes WHERE slug='torta-de-frango-smart-cart'",
+  )).rows;
+  assert.ok((await db.query(
+    'SELECT id FROM public.recipe_ingredients WHERE recipe_id=$1', [publicRecipe.id],
+  )).rows.length > 0);
+  await db.query("SELECT set_config('request.jwt.claims', $1, false)", [
+    JSON.stringify({ app_metadata: { role: 'admin' } }),
+  ]);
+  await asUser(alice);
   await db.exec('RESET ROLE');
   await db.query(`
     UPDATE public.recipe_ingredients

@@ -29,8 +29,9 @@ export const Route = createFileRoute("/spaces/$id")({
 type Space = { id: string; name: string; icon: string | null; description: string | null; owner_id: string };
 type Item = {
   id: string; space_id: string; name: string; quantity: number; price: number | null;
-  checked: boolean; added_by: string | null; created_at: string;
+  unit: string | null; checked: boolean; added_by: string | null; created_at: string;
 };
+type RecipeOrigin = { item_id: string; recipe_title: string; recipe_id_snapshot: string; recipe_ingredient_id_snapshot: string; required_quantity: number | null; unit: string };
 type Member = { user_id: string; role: "owner" | "admin" | "member"; display_name: string | null; joined_at: string };
 type Profile = { id: string; display_name: string | null };
 type Message = { id: string; space_id: string; user_id: string; content: string; edited: boolean; deleted: boolean; created_at: string };
@@ -46,6 +47,8 @@ function SpaceDetail() {
   const [tab, setTab] = useState<"list" | "chat">("list");
   const [space, setSpace] = useState<Space | null>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [origins, setOrigins] = useState<RecipeOrigin[]>([]);
+  const [originsError, setOriginsError] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<Message[]>([]);
@@ -100,6 +103,23 @@ function SpaceDetail() {
     })();
     return () => { mounted = false; };
   }, [user, spaceId, router]);
+
+  useEffect(() => {
+    let active = true;
+    setOrigins([]);
+    setOriginsError(false);
+    const itemIds = items.filter(item => item.space_id === spaceId).map(item => item.id);
+    if (!user || !itemIds.length) return () => { active = false; };
+    void supabase.from("space_recipe_item_origins")
+      .select("item_id,recipe_title,recipe_id_snapshot,recipe_ingredient_id_snapshot,required_quantity,unit")
+      .in("item_id", itemIds)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) { setOriginsError(true); return; }
+        setOrigins(data ?? []);
+      }, () => { if (active) setOriginsError(true); });
+    return () => { active = false; };
+  }, [items, spaceId, user]);
 
   // Realtime
   useEffect(() => {
@@ -366,6 +386,8 @@ function SpaceDetail() {
         {tab === "list" ? (
           <ListView
             items={items}
+            origins={origins}
+            originsError={originsError}
             comments={comments}
             openComments={openComments}
             setOpenComments={setOpenComments}
@@ -440,6 +462,7 @@ function SpaceDetail() {
 
 type ListViewProps = {
   items: Item[]; comments: Comment[];
+  origins: RecipeOrigin[]; originsError: boolean;
   openComments: Record<string, boolean>;
   setOpenComments: (fn: (p: Record<string, boolean>) => Record<string, boolean>) => void;
   addItem: (e: React.FormEvent) => void;
@@ -452,11 +475,12 @@ type ListViewProps = {
 };
 
 function ListView({
-  items, comments, openComments, setOpenComments, addItem, newItem, setNewItem,
+  items, origins, originsError, comments, openComments, setOpenComments, addItem, newItem, setNewItem,
   inputRef, toggleItem, deleteItem, userId, spaceId, nameOf, initialOf, t,
 }: ListViewProps) {
   return (
     <>
+      {originsError && <p role="status" className="mb-3 text-sm text-muted-foreground">Não foi possível carregar as origens das receitas.</p>}
       <form onSubmit={addItem} className="mb-4 flex gap-2">
         <input
           ref={inputRef}
@@ -492,6 +516,11 @@ function ListView({
                   </button>
                   <div className="flex-1 min-w-0">
                     <div className={`font-medium truncate ${it.checked ? "line-through" : ""}`}>{it.name}</div>
+                    <div className="text-xs text-muted-foreground">{it.quantity}{it.unit ? ` ${it.unit}` : ""}</div>
+                    {origins.filter(origin => origin.item_id === it.id).map((origin, index) =>
+                      <div key={`${origin.recipe_id_snapshot}:${origin.recipe_ingredient_id_snapshot}:${index}`} className="text-xs text-muted-foreground">
+                        Receita: {origin.recipe_title}{origin.required_quantity !== null ? ` · ${origin.required_quantity} ${origin.unit}` : ""}
+                      </div>)}
                     {authorName && <div className="text-[11px] text-muted-foreground">{t("spaces.added_by").replace("{name}", authorName)}</div>}
                   </div>
                   <button

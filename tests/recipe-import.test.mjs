@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const script = fileURLToPath(new URL('../scripts/prepare-recipe-import.mjs', import.meta.url));
 const fixture = fileURLToPath(new URL('./fixtures/recipe-import-v2.json', import.meta.url));
 const legacy = fileURLToPath(new URL('./fixtures/recipe-import-v1.json', import.meta.url));
+const suppliedCatalog = fileURLToPath(new URL('../data/imports/Smart_Cart_100_Receitas.json', import.meta.url));
 
 function harness(t) {
   const directory = mkdtempSync(join(tmpdir(), 'smart-cart-recipe-test-'));
@@ -52,6 +53,29 @@ test('v2 dry-run reports exact duplicates, mismatch and does not consult the dat
   assert.ok(errors.some(error => error.params?.missingProperty === 'cooking_time'));
   assert.ok(errors.some(error => error.path === '/recipes/0/original_servings'));
   assert.ok(errors.some(error => error.path === '/recipes/0/ingredients/0/unit'));
+});
+
+test('supplied catalog v1.0 dry-run preserves all source counts and pending status', () => {
+  const input = JSON.parse(readFileSync(suppliedCatalog, 'utf8'));
+  const result = spawnSync(process.execPath, [script, suppliedCatalog, '--dry-run'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /INSERT|BEGIN/);
+
+  const report = JSON.parse(result.stderr);
+  const recipes = input.recipes;
+  const ingredients = recipes.flatMap(recipe => recipe.ingredients);
+  assert.equal(report.schemaVersion, '1.0');
+  assert.equal(report.total, 100);
+  assert.equal(report.candidates, 100);
+  assert.equal(report.duplicates.length, 0);
+  assert.equal(report.databaseDuplicatesChecked, false);
+  assert.equal(ingredients.length, 824);
+  assert.equal(recipes.reduce((count, recipe) => count + recipe.steps.length, 0), 488);
+  assert.equal(ingredients.filter(item => item.quantity === null && item.quantity_text === 'a gosto' &&
+    item.scaling_rule === 'to_taste' && item.purchase_default === false &&
+    item.requires_quantity_confirmation === true).length, 116);
+  assert.ok(recipes.every(recipe => recipe.status === 'draft' &&
+    recipe.verification_status === 'pending_culinary_review'));
 });
 
 test('exact int32 values and generated total are checked before SQL generation', t => {

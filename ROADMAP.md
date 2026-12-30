@@ -13,12 +13,15 @@
 
 - Isolamento do Planner: testes de página com Auth simulado aprovados; Supabase local indisponível neste host.
 - Administração: RPC v4, CAS, categorias, referências, prévia e recuperação em memória implementados; concorrência real e Supabase local ainda não validados.
-- Importador: schema v2, validação, relatório parametrizado somente leitura, transação e testes de fixture disponíveis; arquivo original e auditoria de execução pendentes.
+- Pendentes de administração: telas de histórico de importações/alterações e CRUD completo dos catálogos mestres de categorias/unidades.
+- Importador: o JSON v1.0 de 100 receitas está disponível em `data/imports/Smart_Cart_100_Receitas.json`; dry-run passou, o PGlite importou 99/ignora 1 e reexecução criou 0/ignorou 100. Prévia v1.0/v2 disponível localmente; revisão culinária, licença e ambiente remoto continuam pendentes.
 - Autenticação obrigatória: requisito prioritário de publicação; Auth real e RLS aguardam validação, e há achados pendentes sobre expiração, recovery e dados locais.
 - Armazenamento privado: o usuário escolheu persistência somente no servidor. Existe base local de arquivo com RLS, mas migração verificada, confirmação de limpeza e operação server-only ainda precisam ser implementadas.
-- PWA: política offline alterada para página genérica sem cache de navegações privadas; requer nova validação em preview de produção.
-- Backlog de banco e QA continua na Fase 1; não declarar a fase concluída até resolver seus requisitos obrigatórios.
-- Nenhuma migration remota, deploy, commit ou push autorizado.
+- PWA: política offline e fallback genérico passaram por validação local em preview; rotas de receitas e Planner não são disponibilizadas offline.
+- Backlog de banco e QA continua parcialmente aberto na Fase 1; não declarar a fase concluída até resolver os requisitos obrigatórios.
+- Typecheck, lint, 67 testes Node/PGlite, 78 testes mobile de desenvolvimento e build local passaram. O preview local passou 72 e ignorou 7 cenários de Spaces deliberadamente desativados; Supabase real e deployment seguem pendentes.
+- O chunk cliente principal caiu de 643,13 kB para 244,79 kB após separar React e Supabase em chunks próprios; não há chunk cliente acima de 500 kB.
+- Nenhuma migration remota, backup, importação, deploy, commit ou push foi realizado nesta etapa. O alvo configurado `lnaqxiqplmanvcnqkgmp` não pôde ser confirmado/acessado; o projeto separado acessível `echwsmckksceinluxcyl` não substitui esse alvo.
 
 ## Fase 2 — Smart Planner
 

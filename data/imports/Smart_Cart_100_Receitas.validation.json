@@ -1,0 +1,176 @@
+{
+  "report_version": 1,
+  "source": {
+    "file": "Smart_Cart_100_Receitas.json",
+    "schema_version": "1.0",
+    "bytes": 516402,
+    "sha256": "db42d87832e4b3a28d210e7e4892e4a59583ccf042ec3901f54a82876705c696",
+    "preservation": "Original source file retained byte-for-byte."
+  },
+  "automated_validation": {
+    "performed": true,
+    "method": [
+      "JSON/schema validation with scripts/recipe-import-v1.schema.json",
+      "Exact numeric lexeme checks for servings, estimated totals, and ingredient quantities",
+      "URL syntax, source-ID resolution, reference-ID/URL correspondence, and duplicate checks",
+      "Existing importer dry-run; no database connection or writes"
+    ],
+    "importer_dry_run": {
+      "command": "node scripts/prepare-recipe-import.mjs data/imports/Smart_Cart_100_Receitas.json --dry-run",
+      "result": "SIMULACAO_OK",
+      "validated_recipes": 100,
+      "candidate_statements": 100,
+      "exact_duplicates_within_file": 0,
+      "database_duplicates_checked": false,
+      "warnings": 0
+    },
+    "checks": {
+      "declared_and_actual_recipe_count": {
+        "declared": 100,
+        "actual": 100,
+        "passed": true
+      },
+      "unique_recipe_external_ids_slugs_titles": {
+        "external_ids": 100,
+        "slugs": 100,
+        "titles": 100,
+        "passed": true
+      },
+      "ingredients": {
+        "total": 824,
+        "unit_counts": {
+          "g": 364,
+          "un": 205,
+          "ml": 139,
+          "null_for_a_gosto": 116
+        },
+        "provided_quantity_text_mismatches": 0,
+        "invalid_or_nonpositive_quantities": 0,
+        "ingredient_sort_order_mismatches": 0
+      },
+      "recipe_steps": {
+        "step_number_sequence_mismatches": 0
+      },
+      "estimated_total_minutes": {
+        "present_and_valid_for": 100,
+        "range": [8, 130],
+        "time_sum_comparison": "Not possible: preparation_time and cooking_time are absent from all 100 source records."
+      },
+      "references": {
+        "source_catalog_records": 55,
+        "unique_source_ids": 55,
+        "recipe_reference_pairs": 186,
+        "reference_urls": 186,
+        "unresolved_reference_ids": 0,
+        "reference_id_url_mismatches": 0,
+        "unreferenced_source_ids_for_manual_review": ["SEG"],
+        "invalid_http_urls": 0,
+        "url_reachability_or_source_content_checked": false
+      },
+      "source_editorial_status": {
+        "draft_pending_culinary_review": 100
+      }
+    },
+    "imported_image_mapping": {
+      "record": "SC-R100",
+      "slug": "arroz-doce-cremoso",
+      "source_image_url": null,
+      "imported_image_url": "/images/recipes/arroz-doce-cremoso.webp",
+      "asset": "public/images/recipes/arroz-doce-cremoso.webp",
+      "asset_present": true,
+      "scope": "Importer conversion only; raw source JSON unchanged."
+    },
+    "torta_de_frango_match_handling": {
+      "source_record": "SC-R021",
+      "source_title": "Torta de frango de liquidificador",
+      "source_slug": "torta-de-frango-de-liquidificador",
+      "known_seed_title_match": "Torta de frango de liquidificador",
+      "known_seed_slug": "torta-de-frango-smart-cart",
+      "handling": "Generated SQL skips on existing slug OR normalized title match before inserting recipe children; the existing recipe is not updated or replaced.",
+      "database_match_checked": false
+    },
+    "nullable_time_coordination": {
+      "preparation_time_and_cooking_time": "Kept absent in the source schema and mapped to SQL NULL; no values inferred from estimated_total_minutes.",
+      "dependency": "Generated import SQL must not be executed until the backend additive migration permitting nullable preparation_time/cooking_time is applied."
+    }
+  },
+  "exact_unresolved_data_issues": [
+    {
+      "issue": "preparation_time and cooking_time are missing",
+      "records_affected": 100,
+      "resolution": "No values generated. estimated_total_minutes retained as supplied; recipe time components remain NULL."
+    },
+    {
+      "issue": "Unspecified a gosto quantities",
+      "occurrences": 116,
+      "records_affected": 78,
+      "handling": "Quantity remains NULL; original quantity_text remains 'a gosto'; mapped to non-numeric a_gosto unit. purchase_default remains false and requires_quantity_confirmation remains true in import audit metadata.",
+      "by_ingredient": [
+        {
+          "name": "sal",
+          "records": [
+            "SC-R002", "SC-R006", "SC-R009", "SC-R012", "SC-R013", "SC-R014", "SC-R015", "SC-R016", "SC-R017", "SC-R018", "SC-R019", "SC-R020", "SC-R022", "SC-R024", "SC-R025", "SC-R026", "SC-R027", "SC-R028", "SC-R029", "SC-R030", "SC-R031", "SC-R032", "SC-R033", "SC-R034", "SC-R035", "SC-R036", "SC-R037", "SC-R038", "SC-R039", "SC-R040", "SC-R041", "SC-R042", "SC-R043", "SC-R044", "SC-R045", "SC-R046", "SC-R048", "SC-R050", "SC-R051", "SC-R052", "SC-R053", "SC-R054", "SC-R055", "SC-R056", "SC-R058", "SC-R059", "SC-R060", "SC-R061", "SC-R062", "SC-R063", "SC-R064", "SC-R065", "SC-R066", "SC-R067", "SC-R071", "SC-R072", "SC-R073", "SC-R074", "SC-R075", "SC-R076", "SC-R077", "SC-R078", "SC-R079", "SC-R080", "SC-R081", "SC-R082", "SC-R083", "SC-R084", "SC-R085", "SC-R086", "SC-R087", "SC-R088", "SC-R089", "SC-R090"
+          ]
+        },
+        {
+          "name": "pimenta-do-reino",
+          "records": [
+            "SC-R002", "SC-R007", "SC-R022", "SC-R024", "SC-R025", "SC-R026", "SC-R031", "SC-R032", "SC-R033", "SC-R034", "SC-R035", "SC-R036", "SC-R037", "SC-R038", "SC-R039", "SC-R042", "SC-R043", "SC-R044", "SC-R046", "SC-R047", "SC-R048", "SC-R049", "SC-R051", "SC-R053", "SC-R058", "SC-R063", "SC-R070", "SC-R072", "SC-R074", "SC-R076", "SC-R078", "SC-R083", "SC-R084", "SC-R086", "SC-R087", "SC-R088", "SC-R089"
+          ]
+        },
+        {
+          "name": "pimenta calabresa",
+          "records": ["SC-R052"]
+        },
+        {
+          "name": "noz-moscada",
+          "records": ["SC-R054", "SC-R056", "SC-R070", "SC-R077"]
+        }
+      ]
+    },
+    {
+      "issue": "Image URLs are absent",
+      "source_records_affected": 100,
+      "records_still_without_import_image": 99,
+      "resolution": "SC-R100 alone is mapped to the separately supplied local WebP image during conversion. All other image_url values remain absent; no image values are added to the source file."
+    },
+    {
+      "issue": "Nutrition facts are absent from the source schema",
+      "records_affected": 100,
+      "resolution": "No nutrition values fabricated or assigned."
+    },
+    {
+      "issue": "Source license and permanent-storage permission are not established",
+      "source_records_affected": 55,
+      "resolution": "Importer marks license as 'A confirmar' and permanent_storage_allowed=false; publication is not authorized by this import."
+    },
+    {
+      "issue": "Yield label is plural for a single portion",
+      "record": "SC-R006",
+      "source_value": {
+        "original_servings": 1,
+        "yield_unit": "porções"
+      },
+      "resolution": "Source value retained; editorial confirmation needed."
+    }
+  ],
+  "culinary_validation": {
+    "performed": false,
+    "recipes_tested": 0,
+    "publication_note_from_source": "Material editorial original com referências consultadas, não testado em cozinha. Revisar antes de publicar. Imagens externas não incluídas. O arquivo não executa alterações no Supabase.",
+    "required_before_publication": [
+      "Culinary review of every recipe, yield, ingredient, quantity, and preparation step",
+      "Review source attribution, license, and storage permission",
+      "Resolve unspecified a gosto quantities where required; do not infer purchase quantities",
+      "Confirm estimated time components if preparation/cooking times are needed"
+    ],
+    "public_status": "None of these records are approved for public display; source status is draft/pending culinary review."
+  },
+  "preservation_and_scope": {
+    "source_file_modified": false,
+    "source_provenance_and_reference_ids_urls": "Preserved in generated import audit metadata; each reference is also linked to its catalog source and URL.",
+    "draft_and_pending_status": "Source draft/pending_culinary_review retained in audit metadata and mapped only to database draft/pending.",
+    "database_written": false,
+    "migrations_types_ui_and_tests_changed": false
+  }
+}

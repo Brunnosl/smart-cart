@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { RecipeUnit } from "@/lib/recipe-math";
+import type { RecipeImportCatalog } from "@/lib/recipe-import-preview";
 
 export type RecipeSummary = { id: string; slug: string; title: string; description: string | null; image_url: string | null; total_time: number; original_servings: number; difficulty: string; cuisine: { name: string } | null; favorite_count?: number };
 export type RecipeIngredient = { id: string; quantity: number | null; unit_code: RecipeUnit; original_description: string | null; preparation_note: string | null; optional: boolean; scaling_rule: string; ingredient: { id: string; canonical_name: string; category: string | null }; package_quantity: number | null; package_unit_code: RecipeUnit | null };
@@ -128,7 +129,7 @@ export async function recordRecipeView(recipeId: string) {
   await supabase.from("recipe_views").insert({ recipe_id: recipeId });
 }
 
-export type RecipeReview = { id: string; edit_token: string; title: string; slug: string; description: string | null; image_url: string | null; preparation_time: number; cooking_time: number; original_servings: number; difficulty: string; status: string; verification_status: string; tips: string | null };
+export type RecipeReview = { id: string; edit_token: string; title: string; slug: string; description: string | null; image_url: string | null; preparation_time: number | null; cooking_time: number | null; original_servings: number; difficulty: string; status: string; verification_status: string; tips: string | null };
 
 export async function listRecipeReviews(): Promise<RecipeReview[]> {
   const { data, error } = await supabase.from("recipes").select("id,edit_token,title,slug,description,image_url,preparation_time,cooking_time,original_servings,difficulty,status,verification_status,tips").order("title");
@@ -145,6 +146,43 @@ export async function updateRecipeReview(id: string, action: "approve" | "archiv
   if (error) throw error;
   if (!data) throw new Error("A receita mudou desde que a revisão foi aberta. Recarregue antes de confirmar.");
 }
+
+export async function updateRecipeReviewBatch(
+  items: { id: string; edit_token: string }[],
+  action: "approve" | "archive",
+): Promise<{ succeeded: string[]; failed: { id: string; error: unknown }[] }> {
+  const succeeded: string[] = [];
+  const failed: { id: string; error: unknown }[] = [];
+  for (const item of items) {
+    try {
+      await updateRecipeReview(item.id, action, item.edit_token);
+      succeeded.push(item.id);
+    } catch (error) {
+      failed.push({ id: item.id, error });
+    }
+  }
+  return { succeeded, failed };
+}
+
+export async function hashRecipeImportFile(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function adminImportRecipeBatch(
+  catalog: RecipeImportCatalog,
+  fileName: string,
+  fileHash: string,
+): Promise<unknown> {
+  const { data, error } = await supabase.rpc("admin_import_recipe_batch", {
+    p_catalog: catalog as unknown as Database["public"]["Functions"]["admin_import_recipe_batch"]["Args"]["p_catalog"],
+    p_file_name: fileName,
+    p_file_hash: fileHash,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function getRecipe(slug: string, signal?: AbortSignal): Promise<RecipeDetail> {
   const request = supabase.rpc("get_recipe_detail", { recipe_slug: slug });
   const { data, error } = await (signal ? request.abortSignal(signal) : request);

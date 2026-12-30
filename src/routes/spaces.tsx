@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useRouter, redirect } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, Outlet, useRouter, useRouterState, redirect } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,9 +18,13 @@ export const Route = createFileRoute("/spaces")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  component: SpacesPage,
+  component: SpacesRoute,
 });
 
+function SpacesRoute() {
+  const isDetail = useRouterState({ select: state => state.matches.some(match => match.routeId === "/spaces/$id") });
+  return isDetail ? <Outlet /> : <SpacesPage />;
+}
 
 type SpaceRow = {
   id: string;
@@ -44,6 +48,15 @@ function SpacesPage() {
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [icon, setIcon] = useState("🛒");
+  const [invite, setInvite] = useState("");
+  const activeRef = useRef(true);
+  const ownerRef = useRef(user?.id);
+  ownerRef.current = user?.id;
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => { activeRef.current = false; };
+  }, []);
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
@@ -64,17 +77,37 @@ function SpacesPage() {
   const createSpace = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !name.trim()) return;
+    const ownerId = user.id;
     setCreating(true);
     const { data, error } = await supabase
       .from("spaces")
       .insert({ owner_id: user.id, name: name.trim(), description: desc.trim() || null, icon })
       .select("id,name,icon,description,owner_id,created_at")
       .single();
+    if (!activeRef.current || ownerRef.current !== ownerId) return;
     setCreating(false);
     if (error) { toast.error(error.message); return; }
     setSpaces((prev) => [data as SpaceRow, ...prev]);
     setShowForm(false); setName(""); setDesc(""); setIcon("🛒");
     router.navigate({ to: "/spaces/$id", params: { id: (data as SpaceRow).id } });
+  };
+
+  const openInvite = (e: React.FormEvent) => {
+    e.preventDefault();
+    const input = invite.trim();
+    let token = input;
+    if (input.includes("/")) {
+      try {
+        const url = new URL(input, window.location.origin);
+        const match = url.pathname.match(/^\/join\/([a-zA-Z0-9_-]+)\/?$/);
+        token = match?.[1] ?? "";
+      } catch { token = ""; }
+    }
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(token)) {
+      toast.error("Confira o link ou código do convite.");
+      return;
+    }
+    void router.navigate({ to: "/join/$token", params: { token } });
   };
 
   if (!ready) return <div className="min-h-screen bg-background" />;
@@ -102,6 +135,7 @@ function SpacesPage() {
           </div>
         ) : (
           <>
+            <p className="mb-3 text-sm text-muted-foreground">Crie uma lista só para você e convide outras pessoas quando quiser.</p>
             {!showForm ? (
               <button
                 onClick={() => setShowForm(true)}
@@ -133,6 +167,16 @@ function SpacesPage() {
                 </div>
               </form>
             )}
+
+            <form onSubmit={openInvite} className="mb-4 space-y-2 rounded-2xl border border-border p-3">
+              <label htmlFor="space-invite" className="block text-sm font-medium">Entrar com convite</label>
+              <div className="flex gap-2">
+                <input id="space-invite" value={invite} onChange={event => setInvite(event.target.value)}
+                  placeholder="Link ou código do convite" maxLength={2048}
+                  className="min-w-0 flex-1 rounded-xl bg-secondary px-3 py-2" />
+                <button type="submit" disabled={!invite.trim()} className="rounded-xl border px-3 disabled:opacity-50">Abrir convite</button>
+              </div>
+            </form>
 
             {loading ? (
               <div className="text-center text-sm text-muted-foreground py-8">…</div>

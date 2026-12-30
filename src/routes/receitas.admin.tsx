@@ -3,12 +3,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ChefHat } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
-  getRecipeEditorialData, isRecipeDifficulty, isRecipeUnit, listRecipeReviews,
+  adminImportRecipeBatch, getRecipeEditorialData, hashRecipeImportFile, isRecipeDifficulty, isRecipeUnit, listRecipeReviews,
   prepareRecipeDraftSave, RecipeDraftSaveError, recipeDraftSlug, recipeEditorialOptions,
-  sendRecipeDraftSave, updateRecipeReview,
+  sendRecipeDraftSave, updateRecipeReview, updateRecipeReviewBatch,
   type RecipeCategoryOption, type RecipeDraftInput, type RecipeEditorialReferenceInput,
   type RecipeReview, type RecipeSourceOption,
 } from "@/lib/recipes";
+import {
+  previewRecipeImportCatalog, summarizeRecipeImportIssues,
+  type RecipeImportCatalog, type RecipeImportIssue,
+} from "@/lib/recipe-import-preview";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -109,7 +113,19 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<{ recipe: RecipeReview; type: "approve" | "archive" }>();
   const [confirmed, setConfirmed] = useState(false);
+  const [selectedReviewIds, setSelectedReviewIds] = useState<Set<string>>(() => new Set());
+  const [batchAction, setBatchAction] = useState<"approve" | "archive" | null>(null);
+  const [batchConfirmed, setBatchConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [importFileName, setImportFileName] = useState("");
+  const [importHash, setImportHash] = useState("");
+  const [importCatalog, setImportCatalog] = useState<RecipeImportCatalog | null>(null);
+  const [importIssues, setImportIssues] = useState<RecipeImportIssue[]>([]);
+  const [importError, setImportError] = useState("");
+  const [importLoading, setImportLoading] = useState(false);
+  const [importConfirmOpen, setImportConfirmOpen] = useState(false);
+  const [importConfirmed, setImportConfirmed] = useState(false);
+  const [importDetailsOpen, setImportDetailsOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [draftEditToken, setDraftEditToken] = useState<string | null>(null);
@@ -130,6 +146,7 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
   const [saveError, setSaveError] = useState("");
   const [actionError, setActionError] = useState("");
   const loadIntent = useRef(0);
+  const importIntent = useRef(0);
   const workspaceActive = useRef(true);
   const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(draftBaseline) ||
     JSON.stringify(numbers) !== JSON.stringify(numericFields(draftBaseline));
@@ -178,6 +195,7 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
   const recipes = result?.owner === adminId ? result.recipes : undefined;
   const visible = recipes?.filter(recipe => recipe.title.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")) &&
     (!status || recipe.status === status));
+  const importIssueSummary = summarizeRecipeImportIssues(importIssues);
   function requestCloseDraft() {
     if (busy) return;
     if (hasUnsavedChanges || saveUncertain) {
@@ -343,8 +361,8 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
         slug: recipe.slug,
         description: recipe.description,
         image_url: recipe.image_url,
-        preparation_time: recipe.preparation_time,
-        cooking_time: recipe.cooking_time,
+        preparation_time: recipe.preparation_time ?? 0,
+        cooking_time: recipe.cooking_time ?? 0,
         original_servings: recipe.original_servings,
         difficulty: recipe.difficulty,
         tips: recipe.tips,
@@ -594,6 +612,97 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
     }));
   }
 
+  async function selectImportFile(file?: File) {
+    const intent = ++importIntent.current;
+    setImportCatalog(null);
+    setImportIssues([]);
+    setImportHash("");
+    setImportFileName(file?.name ?? "");
+    setImportError("");
+    setImportDetailsOpen(false);
+    if (!file) return;
+    if (file.name.length > 255 || /[\\/]/.test(file.name)) {
+      setImportError("O nome do arquivo precisa ter até 255 caracteres e não pode conter separadores de caminho.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setImportError("O arquivo excede o limite de 10 MB.");
+      return;
+    }
+    setImportLoading(true);
+    try {
+      const [text, hash] = await Promise.all([file.text(), hashRecipeImportFile(file)]);
+      if (importIntent.current !== intent) return;
+      const preview = previewRecipeImportCatalog(text);
+      setImportCatalog(preview.catalog);
+      setImportIssues(preview.issues);
+      setImportHash(hash);
+    } catch (error) {
+      if (importIntent.current === intent) setImportError(getErrorMessage(error, "Não foi possível ler o arquivo."));
+    } finally {
+      if (importIntent.current === intent) setImportLoading(false);
+    }
+  }
+
+  async function confirmImport() {
+    if (!importConfirmed || !importCatalog || !importFileName || !importHash ||
+        importIssueSummary.errors > 0 || busy) return;
+    setBusy(true);
+    setImportError("");
+    try {
+      await adminImportRecipeBatch(importCatalog, importFileName, importHash);
+      if (!workspaceActive.current) return;
+      toast.success("Lote importado como rascunhos pendentes de revisão; nenhuma receita foi publicada.");
+      setImportConfirmOpen(false);
+      setImportConfirmed(false);
+      setImportCatalog(null);
+      setImportIssues([]);
+      setImportHash("");
+      setImportFileName("");
+      setRevision(value => value + 1);
+    } catch (error) {
+      if (!workspaceActive.current) return;
+      const message = getErrorMessage(error, "Não foi possível importar o lote.");
+      setImportError(message);
+      toast.error(message);
+    } finally {
+      if (workspaceActive.current) setBusy(false);
+    }
+  }
+
+  async function commitBatchReview() {
+    if (!batchAction || !batchConfirmed || busy || !recipes) return;
+    const targets = recipes.filter(recipe => selectedReviewIds.has(recipe.id));
+    if (!targets.length) return;
+    setBusy(true);
+    try {
+      const result = await updateRecipeReviewBatch(
+        targets.map(({ id, edit_token }) => ({ id, edit_token })),
+        batchAction,
+      );
+      if (workspaceActive.current) {
+        setBatchAction(null);
+        setBatchConfirmed(false);
+        setSelectedReviewIds(previous => {
+          const next = new Set(previous);
+          result.succeeded.forEach(id => next.delete(id));
+          return next;
+        });
+        if (result.succeeded.length) setRevision(value => value + 1);
+        if (result.failed.length) {
+          const actionLabel = batchAction === "approve" ? "aprovar" : "arquivar";
+          toast.error(`${result.succeeded.length} concluída(s); ${result.failed.length} falharam ao ${actionLabel}. Recarregue e revise os itens restantes.`);
+        } else {
+          toast.success(`${result.succeeded.length} receita(s) ${batchAction === "approve" ? "aprovada(s) e publicada(s)" : "arquivada(s)"}.`);
+        }
+      }
+    } catch (error) {
+      if (workspaceActive.current) toast.error(getErrorMessage(error, "Não foi possível concluir a ação em lote."));
+    } finally {
+      if (workspaceActive.current) setBusy(false);
+    }
+  }
+
   return <section className="mx-auto max-w-4xl px-4 pb-28 pt-8">
     <Link to="/receitas" className="text-primary">Voltar às receitas</Link>
     <div className="my-4 flex items-center justify-between gap-3">
@@ -607,6 +716,57 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
         <button type="button" onClick={() => setDiscardRecoveryOpen(true)} className="min-h-11 rounded-lg border px-4">Descartar rascunho recuperável</button>
       </div>
     </div>}
+    <section aria-labelledby="import-title" className="mb-6 grid gap-3 rounded-2xl border bg-card p-4 sm:p-5">
+      <div>
+        <h2 id="import-title" className="text-lg font-semibold">Importar lote JSON</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Selecione um catálogo compatível (v1.0 ou v2) para validar e revisar antes de confirmar. A prévia é local e não consulta o banco.</p>
+      </div>
+      <label className="grid gap-2 text-sm font-medium">
+        Arquivo de receitas (.json)
+        <input type="file" accept=".json,application/json" disabled={busy || importLoading}
+          onChange={event => { const file = event.target.files?.[0]; event.currentTarget.value = ""; void selectImportFile(file); }}
+          className="min-h-11 w-full rounded-xl border bg-background p-2 text-sm file:mr-3 file:min-h-8 file:rounded-lg file:border-0 file:bg-secondary file:px-3" />
+      </label>
+      {importLoading && <p role="status" className="text-sm text-muted-foreground">Lendo e validando arquivo…</p>}
+      {importError && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{importError}</p>}
+      {!importCatalog && importIssues.length > 0 && <ul role="alert" className="grid gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+        {importIssues.map((item, index) => <li key={`${item.path}-${index}`}><span className="font-medium">{item.path}</span>: {item.message}</li>)}
+      </ul>}
+      {importCatalog && <>
+        <div role="status" className="grid gap-1 rounded-xl bg-secondary/60 p-3 text-sm">
+          <p className="font-medium">{importFileName} · {importCatalog.recipes.length} receita(s)</p>
+          <p>{importIssueSummary.errors} erro(s) de validação · {importIssueSummary.reviews} alerta(s) para revisão</p>
+          <p className="break-all text-xs text-muted-foreground">SHA-256: {importHash}</p>
+          <p className="text-xs text-muted-foreground">A importação permanecerá em rascunho e pendente; ela não publica receitas.</p>
+        </div>
+        <button type="button" aria-expanded={importDetailsOpen} onClick={() => setImportDetailsOpen(value => !value)}
+          className="min-h-11 justify-self-start rounded-lg border px-3 text-sm">
+          {importDetailsOpen ? "Ocultar prévia" : "Mostrar prévia e inconsistências"}
+        </button>
+        {importDetailsOpen && <div className="grid max-h-96 gap-3 overflow-y-auto rounded-xl border p-3">
+          <ol className="grid gap-2">
+            {importCatalog.recipes.slice(0, 20).map((recipe, index) => <li key={`${String(recipe.slug ?? "receita")}-${index}`} className="rounded-lg bg-background p-3 text-sm">
+              <p className="font-medium">{index + 1}. {String(recipe.title ?? "Sem título")}</p>
+              <p className="text-xs text-muted-foreground">{String(recipe.cuisine ?? "Cozinha ausente")} · {String(recipe.category ?? "Categoria ausente")} · {String(recipe.difficulty ?? "Dificuldade ausente")}</p>
+              <p className="text-xs text-muted-foreground">{Array.isArray(recipe.ingredients) ? recipe.ingredients.length : 0} ingrediente(s) · {Array.isArray(recipe.steps) ? recipe.steps.length : 0} etapa(s) · {Array.isArray(recipe.reference_urls) ? recipe.reference_urls.length : 0} referência(s)</p>
+            </li>)}
+          </ol>
+          {importCatalog.recipes.length > 20 && <p className="text-xs text-muted-foreground">Prévia limitada às primeiras 20 receitas.</p>}
+          {importIssues.length > 0
+            ? <ul aria-label="Inconsistências do lote" className="grid gap-2 text-sm">
+              {importIssues.map((item, index) => <li key={`${item.path}-${index}`} className={item.kind === "error" ? "rounded-lg border border-destructive/40 p-2 text-destructive" : "rounded-lg border p-2 text-muted-foreground"}>
+                <span className="font-medium">{item.kind === "error" ? "Erro" : "Revisar"} · {item.path}</span>: {item.message}
+              </li>)}
+            </ul>
+            : <p role="status" className="text-sm text-muted-foreground">Nenhuma inconsistência encontrada na validação local. A conferência editorial continua necessária.</p>}
+        </div>}
+        <button type="button" disabled={busy || importLoading || importIssueSummary.errors > 0}
+          onClick={() => { setImportConfirmed(false); setImportConfirmOpen(true); }}
+          className="min-h-11 justify-self-start rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50">
+          Confirmar importação do lote
+        </button>
+      </>}
+    </section>
     {result?.owner !== adminId && <p role="status">Carregando receitas…</p>}
     {result?.owner === adminId && !recipes && <p role="alert">Não foi possível carregar a revisão.{" "}
       <button type="button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</button></p>}
@@ -618,11 +778,40 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
           <option value="">Todos os estados</option><option value="draft">Rascunhos</option><option value="published">Publicadas</option><option value="archived">Arquivadas</option>
         </select>
       </div>
+      {Boolean(visible?.length) && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" aria-label="Selecionar todas as receitas visíveis"
+            checked={Boolean(visible?.length) && visible?.every(recipe => selectedReviewIds.has(recipe.id))}
+            onChange={event => setSelectedReviewIds(previous => {
+              const next = new Set(previous);
+              visible?.forEach(recipe => event.target.checked ? next.add(recipe.id) : next.delete(recipe.id));
+              return next;
+            })} />
+          Selecionar visíveis
+        </label>
+        <span className="text-sm text-muted-foreground">{selectedReviewIds.size} selecionada(s)</span>
+        <button type="button" disabled={!selectedReviewIds.size || busy || hasRecovery}
+          onClick={() => { setBatchAction("approve"); setBatchConfirmed(false); }}
+          className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50">Aprovar selecionadas</button>
+        <button type="button" disabled={!selectedReviewIds.size || busy || hasRecovery}
+          onClick={() => { setBatchAction("archive"); setBatchConfirmed(false); }}
+          className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50">Arquivar selecionadas</button>
+      </div>}
       <ul className="divide-y rounded-xl border bg-card">{visible?.map(recipe => <li key={recipe.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div><p className="font-semibold">{recipe.title}</p><p className="text-xs text-muted-foreground">
           {recipe.status === "published" ? "Publicada" : recipe.status === "archived" ? "Arquivada" : "Rascunho"}
         </p></div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2 px-2 text-sm">
+            <input type="checkbox" aria-label={`Selecionar ${recipe.title}`} checked={selectedReviewIds.has(recipe.id)}
+              onChange={event => setSelectedReviewIds(previous => {
+                const next = new Set(previous);
+                if (event.target.checked) next.add(recipe.id);
+                else next.delete(recipe.id);
+                return next;
+              })} />
+            Selecionar
+          </label>
           <button type="button" disabled={recipe.status === "published" || loadingDraftId !== null || hasRecovery || busy} title={recipe.status === "published" ? "Arquive a receita antes de editar." : undefined} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50" onClick={() => void openEditDraft(recipe)}>{loadingDraftId === recipe.id ? "Carregando…" : "Editar"}</button>
           <button type="button" disabled={hasRecovery || busy} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50" onClick={() => {
             setConfirmed(false);
@@ -866,6 +1055,52 @@ function RecipeAdminWorkspace({ adminId }: { adminId: string }) {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    <Dialog open={importConfirmOpen} onOpenChange={open => { if (!open && !busy) setImportConfirmOpen(false); }}>
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+        <DialogTitle>Confirmar importação do lote</DialogTitle>
+        <DialogDescription>
+          Importar {importCatalog?.recipes.length ?? 0} receita(s) de {importFileName}. O backend deverá gravá-las somente como rascunhos pendentes; esta ação não as publica.
+        </DialogDescription>
+        {importIssueSummary.reviews > 0 && <p className="rounded-lg border p-3 text-sm">
+          Há {importIssueSummary.reviews} alerta(s) de revisão. Confira as inconsistências e referências na prévia antes de continuar.
+        </p>}
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <input type="checkbox" checked={importConfirmed} onChange={event => setImportConfirmed(event.target.checked)} className="mt-1" />
+          Confirmo o envio deste catálogo para importação administrativa após revisar a prévia.
+        </label>
+        {importError && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{importError}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={busy} onClick={() => setImportConfirmOpen(false)} className="min-h-11 rounded-lg border px-4">Cancelar</button>
+          <button type="button" disabled={busy || !importConfirmed || !importCatalog || importIssueSummary.errors > 0}
+            onClick={() => void confirmImport()} className="min-h-11 rounded-xl bg-primary px-4 text-primary-foreground disabled:opacity-50">
+            {busy ? "Importando…" : "Confirmar importação"}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={batchAction !== null} onOpenChange={open => { if (!open && !busy) setBatchAction(null); }}>
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+        <DialogTitle>{batchAction === "approve" ? "Confirmar aprovação em lote" : "Confirmar arquivamento em lote"}</DialogTitle>
+        <DialogDescription>
+          {selectedReviewIds.size} receita(s) selecionada(s). {batchAction === "approve"
+            ? "A aprovação publicará estas receitas."
+            : "Estas receitas serão arquivadas."}
+        </DialogDescription>
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <input type="checkbox" checked={batchConfirmed} onChange={event => setBatchConfirmed(event.target.checked)} className="mt-1" />
+          {batchAction === "approve"
+            ? "Confirmo que concluí a revisão editorial e culinária de todas as receitas selecionadas."
+            : "Confirmo que desejo arquivar todas as receitas selecionadas."}
+        </label>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={busy} onClick={() => setBatchAction(null)} className="min-h-11 rounded-lg border px-4">Cancelar</button>
+          <button type="button" disabled={busy || !batchConfirmed || !selectedReviewIds.size}
+            onClick={() => void commitBatchReview()} className="min-h-11 rounded-xl bg-primary px-4 text-primary-foreground disabled:opacity-50">
+            {busy ? "Processando…" : batchAction === "approve" ? "Confirmar aprovação" : "Confirmar arquivamento"}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
     <Dialog open={Boolean(action)} onOpenChange={open => { if (!open && !busy) setAction(undefined); }}>
       <DialogContent>
         <DialogTitle>{action?.type === "approve" ? "Confirmar publicação" : "Confirmar arquivamento"}</DialogTitle>
