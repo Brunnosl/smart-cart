@@ -16,7 +16,7 @@ const hash = createHash("sha256").update(catalogBytes).digest("hex");
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
-  "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+  "access-control-allow-methods": "GET,POST,OPTIONS",
 };
 
 type ReviewRow = {
@@ -46,7 +46,7 @@ function draft(id: string, title: string): ReviewRow {
 async function mockAdmin(page: Page, initialRows: ReviewRow[] = []) {
   const rows = [...initialRows];
   const imports: Record<string, unknown>[] = [];
-  const reviews: { id: string | undefined; token: string | undefined; body: Record<string, unknown> }[] = [];
+  const reviews: { id: string; token: string; action: "publish" | "archive" }[] = [];
 
   await page.addInitScript(() => {
     const id = "00000000-0000-4000-8000-000000000001";
@@ -79,15 +79,32 @@ async function mockAdmin(page: Page, initialRows: ReviewRow[] = []) {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (request.method() === "GET") return route.fulfill({ status: 200, headers: cors, json: rows });
-    const url = new URL(request.url());
-    const id = url.searchParams.get("id")?.replace(/^eq\./, "");
-    const token = url.searchParams.get("edit_token")?.replace(/^eq\./, "");
-    const body = request.postDataJSON() as Record<string, unknown>;
-    reviews.push({ id, token, body });
+    return route.fulfill({ status: 405, headers: cors, json: { message: "Método não permitido" } });
+  });
+  await page.route("**/rest/v1/rpc/admin_transition_recipe", route => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const payload = route.request().postDataJSON() as {
+      p_recipe_id: string; p_action: "publish" | "archive"; p_expected_edit_token: string;
+    };
+    const { p_recipe_id: id, p_action: action, p_expected_edit_token: token } = payload;
+    reviews.push({ id, token, action });
     const row = rows.find(item => item.id === id && item.edit_token === token);
-    if (!row) return route.fulfill({ status: 200, headers: cors, json: null });
-    Object.assign(row, body);
-    return route.fulfill({ status: 200, headers: cors, json: { id } });
+    if (!row) {
+      return route.fulfill({
+        status: 400, headers: cors,
+        json: { code: "40001", message: "A receita mudou desde que a revisão foi aberta." },
+      });
+    }
+    if (action === "publish") Object.assign(row, { status: "published", verification_status: "verified" });
+    else row.status = "archived";
+    row.edit_token = `rotated-${row.id}-${reviews.length}`;
+    return route.fulfill({
+      status: 200, headers: cors,
+      json: {
+        recipe_id: row.id, action, status: row.status,
+        verification_status: row.verification_status, edit_token: row.edit_token,
+      },
+    });
   });
   await page.route("**/rest/v1/rpc/admin_import_recipe_batch", route => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
@@ -159,8 +176,9 @@ test("batch review requires a separate explicit confirmation for selected recipe
   await confirm.click();
   await expect(page.getByText("2 receita(s) aprovada(s) e publicada(s).")).toBeVisible();
   expect(mocked.imports).toHaveLength(0);
-  expect(mocked.reviews.map(({ id, token, body }) => ({
-    id, token, status: body.status, verification_status: body.verification_status,
+  expect(mocked.reviews.map(({ id, token, action }) => ({
+    id, token, status: action === "publish" ? "published" : "archived",
+    verification_status: action === "publish" ? "verified" : "pending",
   }))).toEqual([
     { id: "one", token: "token-one", status: "published", verification_status: "verified" },
     { id: "two", token: "token-two", status: "published", verification_status: "verified" },

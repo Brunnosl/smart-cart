@@ -17,7 +17,8 @@ export function recipeReviewRows(
   const selectedCounts: Record<string, number> = Object.create(null);
   for (const ingredient of recipe.ingredients) {
     const kind = classifyRecipeMeasure(ingredient.quantity, ingredient.unit_code, ingredient.original_description);
-    if (kind === "direct" && (edits[ingredient.id]?.selected ?? !ingredient.optional)) {
+    const selected = edits[ingredient.id]?.selected ?? (ingredient.purchase_default ?? !ingredient.optional);
+    if (kind === "direct" && selected) {
       const { key } = stockGroup(ingredient.ingredient.id, ingredient.unit_code);
       selectedCounts[key] = (selectedCounts[key] ?? 0) + 1;
     }
@@ -27,7 +28,7 @@ export function recipeReviewRows(
   return recipe.ingredients.map(ingredient => {
     const edit = edits[ingredient.id] ?? {};
     const kind = classifyRecipeMeasure(ingredient.quantity, ingredient.unit_code, ingredient.original_description);
-    const selected = edit.selected ?? (kind === "direct" && !ingredient.optional);
+    const selected = edit.selected ?? (kind === "direct" && (ingredient.purchase_default ?? !ingredient.optional));
     const required = scaleQuantity(ingredient.quantity, recipe.original_servings, servings, ingredient.scaling_rule === "linear");
     const group = stockGroup(ingredient.ingredient.id, ingredient.unit_code);
     const showOwned = selected && kind === "direct" && !shown.has(group.key);

@@ -4,7 +4,7 @@ import type { RecipeUnit } from "@/lib/recipe-math";
 import type { RecipeImportCatalog } from "@/lib/recipe-import-preview";
 
 export type RecipeSummary = { id: string; slug: string; title: string; description: string | null; image_url: string | null; total_time: number; original_servings: number; difficulty: string; cuisine: { name: string } | null; favorite_count?: number };
-export type RecipeIngredient = { id: string; quantity: number | null; unit_code: RecipeUnit; original_description: string | null; preparation_note: string | null; optional: boolean; scaling_rule: string; ingredient: { id: string; canonical_name: string; category: string | null }; package_quantity: number | null; package_unit_code: RecipeUnit | null };
+export type RecipeIngredient = { id: string; quantity: number | null; unit_code: RecipeUnit; original_description: string | null; preparation_note: string | null; optional: boolean; purchase_default: boolean | null; requires_quantity_confirmation: boolean | null; scaling_rule: string; ingredient: { id: string; canonical_name: string; category: string | null }; package_quantity: number | null; package_unit_code: RecipeUnit | null };
 export type RecipeDetail = RecipeSummary & { preparation_time: number; cooking_time: number; tips: string | null; source_attribution: string | null; ingredients: RecipeIngredient[]; steps: { step_number: number; instruction: string; duration: number | null }[]; is_favorite: boolean };
 
 export async function searchRecipes(query = "", category = "", cuisine = "", page = 0, pageSize = 20,
@@ -138,11 +138,11 @@ export async function listRecipeReviews(): Promise<RecipeReview[]> {
 }
 
 export async function updateRecipeReview(id: string, action: "approve" | "archive", expectedEditToken: string) {
-  const values = action === "approve" ? { status: "published", verification_status: "verified" } : { status: "archived" };
-  const { data, error } = await supabase.from("recipes")
-    .update({ ...values, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("edit_token", expectedEditToken)
-    .select("id").maybeSingle();
+  const { data, error } = await supabase.rpc("admin_transition_recipe", {
+    p_recipe_id: id,
+    p_action: action === "approve" ? "publish" : "archive",
+    p_expected_edit_token: expectedEditToken,
+  });
   if (error) throw error;
   if (!data) throw new Error("A receita mudou desde que a revisão foi aberta. Recarregue antes de confirmar.");
 }

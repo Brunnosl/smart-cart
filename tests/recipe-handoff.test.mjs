@@ -69,6 +69,22 @@ test("manual quantities, optional selection and origin payload survive review", 
   ]);
 });
 
+test("non-purchasable defaults stay unchecked but can be selected explicitly", () => {
+  const r = recipe([
+    ingredient("water", 250, "ml", { purchase_default: false, optional: false }),
+    ingredient("salt", 1, "g", { purchase_default: null, optional: false }),
+  ]);
+  const rows = api.recipeReviewRows(r, 2, {}, {});
+  assert.deepEqual(plain(rows.map(row => row.selected)), [false, true]);
+  const manuallySelected = api.recipeReviewRows(r, 2, {
+    water: { selected: true }, salt: { selected: false },
+  }, {});
+  assert.equal(manuallySelected[0].selected, true);
+  const items = api.recipeShoppingItems(r, manuallySelected, {}, () => "id");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].quantity, 250);
+});
+
 test("invalid owned or manual quantities fail rather than invent values", () => {
   const r = recipe([ingredient("a", 1, "un")]);
   const owned = { [JSON.stringify(["flour", "un"])]: "-1" };

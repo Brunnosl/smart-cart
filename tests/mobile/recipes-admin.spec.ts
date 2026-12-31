@@ -181,23 +181,52 @@ async function mockAdminSession(
       }
       return route.fulfill({ status: 200, headers: corsHeaders, json: recipes });
     }
-    const id = new URL(route.request().url()).searchParams.get("id")?.replace(/^eq\./, "");
-    if (id) reviewTokens.push(new URL(route.request().url()).searchParams.get("edit_token")?.replace(/^eq\./, "") ?? "");
-    if (id && options.failingUpdateIds?.includes(id)) {
+    return route.fulfill({ status: 405, headers: corsHeaders, json: { message: "Método não permitido" } });
+  });
+  await page.route("**/rest/v1/rpc/admin_transition_recipe", async route => {
+    const headers = cors("POST,OPTIONS");
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers });
+    }
+    const payload = route.request().postDataJSON() as {
+      p_recipe_id: string; p_action: "publish" | "archive"; p_expected_edit_token: string;
+    };
+    const { p_recipe_id: id, p_action: action, p_expected_edit_token: token } = payload;
+    reviewTokens.push(token);
+    if (options.failingUpdateIds?.includes(id)) {
       return route.fulfill({
-        status: 500, headers: corsHeaders,
+        status: 500, headers,
         json: { code: "XX000", message: "Falha de teste ao salvar revisão." },
       });
     }
-    if (id && options.staleUpdateIds?.includes(id)) {
-      return route.fulfill({ status: 200, headers: corsHeaders, json: null });
+    if (options.staleUpdateIds?.includes(id)) {
+      return route.fulfill({
+        status: 400, headers,
+        json: { code: "40001", message: "A receita mudou desde que a revisão foi aberta." },
+      });
     }
     const recipe = recipes.find(item => item.id === id);
-    if (!recipe) return route.fulfill({ status: 404, headers: corsHeaders, json: { message: "Receita não encontrada" } });
-    const update = route.request().postDataJSON() as { status?: string; verification_status?: string };
-    Object.assign(recipe, update);
+    if (!recipe) return route.fulfill({ status: 404, headers, json: { message: "Receita não encontrada" } });
+    if (recipe.edit_token !== token) {
+      return route.fulfill({
+        status: 400, headers,
+        json: { code: "40001", message: "A receita mudou desde que a revisão foi aberta." },
+      });
+    }
+    if (action === "publish") {
+      Object.assign(recipe, { status: "published", verification_status: "verified" });
+    } else {
+      recipe.status = "archived";
+    }
     recipe.edit_token = `rotated-${recipe.id}-${reviewTokens.length}`;
-    return route.fulfill({ status: 200, headers: corsHeaders, json: { id } });
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: {
+        recipe_id: recipe.id, action, status: recipe.status,
+        verification_status: recipe.verification_status, edit_token: recipe.edit_token,
+      },
+    });
   });
   await page.route("**/rest/v1/rpc/save_recipe_draft_v4", async route => {
     const headers = cors("POST,OPTIONS");

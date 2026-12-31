@@ -216,8 +216,10 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   for (const mode of ['favorites', 'recent']) {
     assert.deepEqual((await db.query("SELECT public.search_recipes(discovery_mode => $1)", [mode])).rows, []);
   }
-  const unauthorized = await db.query("UPDATE public.recipes SET status='archived' WHERE id=$1 RETURNING id", [catalogRecipe.recipe.id]);
-  assert.equal(unauthorized.rows.length, 0);
+  await assert.rejects(
+    db.query("UPDATE public.recipes SET status='archived' WHERE id=$1 RETURNING id", [catalogRecipe.recipe.id]),
+    /permission denied/,
+  );
   assert.equal((await db.query('SELECT * FROM public.spaces')).rows.length, 0);
   assert.equal((await db.query('SELECT * FROM storage.objects')).rows.length, 0);
   assert.equal((await db.query('SELECT public.is_space_member($1,$2) AS member', [space, alice])).rows[0].member, false);
@@ -262,10 +264,12 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
     INSERT INTO public.meal_plan_items(plan_id,recipe_id,day_number,meal_type,servings)
     VALUES ($1,$2,1,'dinner',1) RETURNING id
   `, [mealPlan.id, '00000000-0000-4000-8000-000000000099'])).rows[0];
+  await db.exec('RESET ROLE');
   await db.query(
     "UPDATE public.recipes SET status='archived' WHERE id=$1",
     ['00000000-0000-4000-8000-000000000099'],
   );
+  await asUser(alice);
   await assert.rejects(db.query(`
     INSERT INTO public.meal_plan_items(plan_id,recipe_id,day_number,meal_type,servings)
     VALUES ($1,$2,2,'dinner',1)
@@ -320,10 +324,6 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
     WHERE recipe_id=$1
   `, [savedDraft.id]);
   await asUser(alice);
-  await db.query(`
-    UPDATE public.recipes SET status='archived', verification_status='rejected'
-    WHERE id=$1
-  `, [savedDraft.id]);
   const draftVersion = (await db.query(
     'SELECT edit_token FROM public.recipes WHERE id=$1', [savedDraft.id],
   )).rows[0].edit_token;
@@ -349,7 +349,7 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   assert.notEqual(updatedDraft.edit_token, draftVersion);
   assert.deepEqual((await db.query(
     'SELECT status,verification_status,title FROM public.recipes WHERE id=$1', [savedDraft.id],
-  )).rows[0], { status: 'archived', verification_status: 'rejected', title: 'Rascunho editado' });
+  )).rows[0], { status: 'draft', verification_status: 'pending', title: 'Rascunho editado' });
   assert.deepEqual((await db.query(`
     SELECT id,quantity::float8 AS quantity,preparation_note,original_description,optional,scaling_rule
     FROM public.recipe_ingredients WHERE recipe_id=$1
@@ -385,7 +385,7 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   });
   const preservedDraft = (await db.query('SELECT title,status,verification_status,edit_token FROM public.recipes WHERE id=$1', [savedDraft.id])).rows[0];
   assert.deepEqual(preservedDraft, {
-    title: 'Rascunho editado', status: 'archived', verification_status: 'rejected',
+    title: 'Rascunho editado', status: 'draft', verification_status: 'pending',
     edit_token: updatedDraft.edit_token,
   });
   const preservedChildren = await db.query(`
@@ -394,10 +394,14 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
       (SELECT count(*)::int FROM public.recipe_steps WHERE recipe_id=$1) AS steps
   `, [savedDraft.id]);
   assert.deepEqual(preservedChildren.rows[0], { ingredients: 1, steps: 1 });
-  await db.query("UPDATE public.recipes SET status='published',verification_status='verified' WHERE id=$1", [savedDraft.id]);
-  const publishedVersion = (await db.query(
-    'SELECT edit_token FROM public.recipes WHERE id=$1', [savedDraft.id],
-  )).rows[0].edit_token;
+  assert.deepEqual((await db.query(
+    'SELECT status,verification_status FROM public.recipes WHERE id=$1', [savedDraft.id],
+  )).rows[0], { status: 'draft', verification_status: 'pending' });
+  const publishResult = (await db.query(
+    'SELECT public.admin_transition_recipe($1,$2,$3) AS result',
+    [savedDraft.id, 'publish', updatedDraft.edit_token],
+  )).rows[0].result;
+  const publishedVersion = publishResult.edit_token;
   await assert.rejects(db.query(
     'SELECT * FROM public.save_recipe_draft_v2($1,$2,$3::jsonb,$4::jsonb,$5::jsonb)',
     [savedDraft.id, publishedVersion, JSON.stringify({ ...draftInput, title: 'Não publicar edição' }),
@@ -407,7 +411,10 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   assert.deepEqual((await db.query(
     'SELECT title,status,verification_status FROM public.recipes WHERE id=$1', [savedDraft.id],
   )).rows[0], { title: 'Rascunho editado', status: 'published', verification_status: 'verified' });
-  await db.query("UPDATE public.recipes SET status='archived' WHERE id=$1", [savedDraft.id]);
+  await db.query(
+    'SELECT public.admin_transition_recipe($1,$2,$3)',
+    [savedDraft.id, 'archive', publishedVersion],
+  );
   await assert.rejects(db.query(
     'SELECT * FROM public.save_recipe_draft($1,$2::jsonb,$3::jsonb,$4::jsonb)',
     [savedDraft.id, JSON.stringify({ ...draftInput, title: 'Cliente antigo' }),
@@ -469,10 +476,10 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
       JSON.stringify([{ id: originalIngredientId, name: 'Tomate', quantity: 3, unit: 'un', note: '' }]),
       JSON.stringify([{ id: originalStepId, instruction: 'Pique o tomate.' }])],
   ), /alterada por outra sessão/);
-  assert.equal((await db.query(
+  await assert.rejects(db.query(
     'UPDATE public.recipes SET verification_status=$1 WHERE id=$2 AND edit_token=$3 RETURNING id',
     ['verified', savedDraft.id, directWriteToken],
-  )).rows.length, 0);
+  ), /permission denied/);
   await db.exec('RESET ROLE');
   await db.query('DELETE FROM public.recipes WHERE id=$1', [savedDraft.id]);
   assert.deepEqual((await db.query(`
@@ -1078,14 +1085,26 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   await assert.rejects(saveV4(v4Created.id, v4Edited.edit_token, {}, null, null), { code: '42501' });
   await asUser(null, 'anon');
   await assert.rejects(saveV4(v4Created.id, v4Edited.edit_token, {}, null, null), { code: '42501' });
-  await db.exec('RESET ROLE');
-  await db.query("UPDATE public.recipes SET status='published' WHERE id=$1", [v4Created.id]);
-  const v4PublishedToken = await readRecipeToken(v4Created.id);
   await db.query("SELECT set_config('request.jwt.claims', $1, false)", [JSON.stringify({ app_metadata: { role: 'admin' } })]);
   await asUser(alice);
-  await assert.rejects(saveV4(v4Created.id, v4PublishedToken, { title: 'Não alterar' }, null, null), { code: '55000' });
-  assert.equal(await readRecipeToken(v4Created.id), v4PublishedToken);
+  assert.deepEqual((await db.query(
+    'SELECT status,verification_status FROM public.recipes WHERE id=$1', [v4Created.id],
+  )).rows[0], { status: 'archived', verification_status: 'rejected' });
+  const transitionDraft = await saveV4(null, null, {
+    slug: 'v4-transition-fixture', title: 'Rascunho para transição', original_servings: 1,
+    difficulty: 'Fácil', category_ids: [categories[0].id],
+  }, [{ name: 'Tomate', quantity: 1, unit: 'un', sort_order: 1 }],
+  [{ instruction: 'Teste de publicação.', step_number: 1 }]);
+  const v4DraftToken = transitionDraft.edit_token;
+  const v4Published = (await db.query(
+    'SELECT public.admin_transition_recipe($1,$2,$3) AS result',
+    [transitionDraft.id, 'publish', v4DraftToken],
+  )).rows[0].result;
+  const v4PublishedToken = v4Published.edit_token;
+  await assert.rejects(saveV4(transitionDraft.id, v4PublishedToken, { title: 'Não alterar' }, null, null), { code: '55000' });
+  assert.equal(await readRecipeToken(transitionDraft.id), v4PublishedToken);
   await db.exec('RESET ROLE');
+  await db.query('DELETE FROM public.recipes WHERE id=$1', [transitionDraft.id]);
   await db.query('DELETE FROM public.recipes WHERE id=$1', [v4Created.id]);
   await db.query('DELETE FROM public.recipes WHERE id=$1', [numericFixture.id]);
   await db.query('DELETE FROM public.recipes WHERE id=ANY($1::uuid[])', [[nameFixture.id, exactReuse.id]]);
@@ -1293,20 +1312,16 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   )).rows[0].count, 0);
 
   const reviewToken = clearedEditorial.edit_token;
-  const approved = await db.query(`
-    UPDATE public.recipes
-    SET status='published',verification_status='verified',updated_at=now()
-    WHERE id=$1 AND edit_token=$2
-    RETURNING edit_token
-  `, [editorialDraft.id, reviewToken]);
-  assert.equal(approved.rows.length, 1);
-  const staleReview = await db.query(`
-    UPDATE public.recipes
-    SET status='archived',updated_at=now()
-    WHERE id=$1 AND edit_token=$2
-    RETURNING id
-  `, [editorialDraft.id, reviewToken]);
-  assert.equal(staleReview.rows.length, 0);
+  const approved = (await db.query(
+    'SELECT public.admin_transition_recipe($1,$2,$3) AS result',
+    [editorialDraft.id, 'publish', reviewToken],
+  )).rows[0].result;
+  assert.equal(approved.status, 'published');
+  assert.equal(approved.verification_status, 'verified');
+  await assert.rejects(db.query(
+    'SELECT public.admin_transition_recipe($1,$2,$3)',
+    [editorialDraft.id, 'archive', reviewToken],
+  ), /mudou desde que a revisão foi aberta/);
   assert.deepEqual((await db.query(
     'SELECT status,verification_status FROM public.recipes WHERE id=$1', [editorialDraft.id],
   )).rows[0], { status: 'published', verification_status: 'verified' });
@@ -1339,8 +1354,14 @@ test('migrations enforce ownership, invitations and private avatar access', asyn
   await db.query("SELECT set_config('request.jwt.claims', $1, false)", [JSON.stringify({ app_metadata: { role: 'admin' } })]);
   await asUser(alice);
   await db.exec('BEGIN');
-  const authorized = await db.query("UPDATE public.recipes SET status='archived' WHERE id=$1 RETURNING id", [catalogRecipe.recipe.id]);
-  assert.equal(authorized.rows.length, 1);
+  const seedToken = (await db.query(
+    'SELECT edit_token FROM public.recipes WHERE id=$1', [catalogRecipe.recipe.id],
+  )).rows[0].edit_token;
+  const authorized = await db.query(
+    'SELECT public.admin_transition_recipe($1,$2,$3) AS result',
+    [catalogRecipe.recipe.id, 'archive', seedToken],
+  );
+  assert.equal(authorized.rows[0].result.status, 'archived');
   await db.exec('ROLLBACK; RESET ROLE');
   const tables = await db.query("SELECT relname FROM pg_class JOIN pg_namespace n ON n.oid=relnamespace WHERE n.nspname='public' AND relkind='r' AND NOT relrowsecurity");
   assert.deepEqual(tables.rows, []);

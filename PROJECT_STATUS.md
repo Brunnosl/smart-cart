@@ -64,10 +64,9 @@ O Planner espera a inicialização do Auth, remonta o estado por owner (incluind
 - RLS de dados filhos agora limita categorias, ingredientes e etapas à visibilidade da receita pai. RLS do Planner impede inserir ou alterar vínculos para receitas não publicadas/verificadas; `recipe_import_runs.imported_by` é anulável para respeitar `ON DELETE SET NULL`.
 - O importador SQL registra lotes executados com nome-base, SHA-256, contagens e avisos, atomicamente com o lote. Execuções `--dry-run` e falhas revertidas não ficam registradas.
 - O detalhe distingue preparo/cozimento/tempo total, exibe dicas e oferece modo guiado com conclusão de etapas. O catálogo recebeu atualização responsiva sem criar dados ou métricas fictícias.
-- Validação final local: `npm run typecheck` passou; `npm run lint` passou sem erros (11 avisos Fast Refresh); `npm test` passou 67/67; `npm run test:mobile` passou 78 com 1 ignorado. O preview de build passou 72 testes e ignorou 7 cenários que habilitam Spaces por mock, porque o flag real continua desativado no bundle.
-- `npm run build` passou com variáveis Supabase locais fictícias para testes; o chunk cliente maior caiu de 643,13 kB para 244,79 kB (gzip 79,92 kB). Os chunks `vendor-react` e `vendor-supabase` ficaram em 192,93 kB e 204,35 kB; não houve aviso de chunk acima de 500 kB. Isso valida build local, não implantação.
-- `npm audit` após `npm audit fix` não forçado: 7 vulnerabilidades de desenvolvimento (5 moderadas, 2 altas); `npm audit --omit=dev`: 0. O reparo atualizou `tar` de 8.2.1 para 8.2.3 sem alterar o `package.json`.
-- Os achados altos em `domutils` e moderados em `css-select`/`css-what` vêm transitivamente de `@capacitor/assets@4.0.0`, que fixa `node-html-parser@5.4.2`; npm não indica correção para essa cadeia. `glob` e `minimatch` também continuam reportados com correção disponível, mas não foram alterados pelo reparo automático; nenhuma atualização forçada ou override foi aplicada.
+- Validação local atual: `npm run typecheck` passou; `npm run lint` passou sem erros (11 avisos preexistentes de Fast Refresh); `npm test` passou 68/68; `npm run test:mobile` passou 78 com 1 ignorado. O smoke test PWA de produção passou 1/1 em preview local e loopback mockado; não valida Supabase remoto.
+- `npm run build` passou com URL de loopback e chave fictícia de teste; o chunk cliente maior caiu de 643,13 kB para 244,79 kB (gzip 79,90 kB). Os chunks `vendor-react` e `vendor-supabase` ficaram em 192,93 kB e 204,35 kB; não houve aviso de chunk acima de 500 kB. Isso valida build local, não implantação.
+- `npm audit` e `npm audit --omit=dev`: 0 vulnerabilidades após correções não forçadas no lockfile e override compatível `ws: ^8.23.4`. Não foi usada opção `--force`; as 8 ocorrências anteriormente reportadas foram resolvidas no grafo instalado.
 - O probe somente de leitura do Supabase retornou HTTP 401 em `/auth/v1/health` e `/auth/v1/settings`; não foi possível validar o remoto, e nenhuma migration foi aplicada.
 
 W2-RCP usa a RPC transacional v4: patches preservam campos omitidos, IDs, precisão e ordens; versões obsoletas são recusadas. Receitas publicadas devem ser arquivadas antes de editar. O editor integra categorias, fontes e referências, prévia, proteção de alterações e recuperação isolada em memória por administrador. A recuperação não sobrevive à recarga ou ao fechamento; resultados incertos não são reenviados automaticamente.
@@ -97,9 +96,18 @@ As contagens abaixo são registros históricos de execuções anteriores e não 
 
 ## Ambiente remoto
 
-O repositório `supabase/config.toml` e o `.env` local apontam ambos para `lnaqxiqplmanvcnqkgmp`. Uma API pública local desse alvo respondeu 401 no probe, e o MCP autenticado informou `permission denied` para essa referência; a confirmação de acesso ao alvo permanece bloqueada.
+O projeto candidato autorizado para auditoria somente de leitura é `echwsmckksceinluxcyl` (`smart-cart`, `ACTIVE_HEALTHY`, PostgreSQL 17.12). A auditoria encontrou 9 tabelas públicas, todas com RLS habilitada, 16 migrations remotas e nenhuma tabela Smart Recipes. O conteúdo das 16 migrations-base remotas corresponde às locais, mas os identificadores de versão diferem. Não executar `db push` antes de reconciliar o histórico por conteúdo e revisar os privilégios existentes.
 
-Um projeto separado, acessível pelo MCP, é `echwsmckksceinluxcyl`, identificado como `smart-cart` e `ACTIVE_HEALTHY`. Ele não é o alvo configurado. Esse projeto acessível contém apenas as 16 migrations baselines visíveis e seu schema público não expõe tabelas de receitas ou Planner.
+O `.env` local e `supabase/config.toml` ainda apontam para `lnaqxiqplmanvcnqkgmp`; o endpoint de produção não foi alterado. O probe anterior retornou HTTP 401 e o acesso autenticado a essa referência foi negado. A causa definitiva permanece sem confirmação. Não foram alteradas variáveis da Vercel nem consultados logs autenticados; a hipótese de configuração ausente/incompatível não está comprovada.
 
-Nenhum backup, migration, importação, escrita ou alteração remota foi feita em qualquer projeto.
+Foram encontrados grants amplos de `anon` em tabelas Spaces existentes, `TRUNCATE` para `authenticated` e grants padrão amplos em novos objetos. Três migrations locais preparam o hardening de privilégios, a auditoria de transições editoriais e a consistência do importador. Elas ainda não foram aplicadas. Nenhum backup, reparo do histórico, migration, importação, escrita ou alteração remota foi feito.
+
+### Preparação local — revisão atual
+
+- `tests/database.test.mjs`, `tests/catalog-batch.test.mjs` e `tests/recipe-handoff.test.mjs`: 9/9 passaram após atualizar os casos de aprovação/arquivamento para a RPC `admin_transition_recipe`.
+- A revisão administrativa usa a RPC de transição com verificação de papel e token de edição; atualizações diretas de status foram removidas dos casos de teste. Os mocks Playwright passaram a exercitar a RPC e a suíte mobile completa passou.
+- As três migrations novas permanecem locais e pendentes de ensaio em PostgreSQL/Supabase real. PGlite confirmou reexecução das três migrations sem erro, mas não substitui ensaio remoto.
+- `npm run test:mobile`: 78 passaram e 1 teste foi ignorado por exigir o modo de preview de produção. O teste PWA específico passou 1/1 em preview local; ambos usam fixtures locais e não comprovam login/RLS em backend real.
+- `npm audit` (completo e `--omit=dev`) passou com 0 vulnerabilidades. A execução GitHub Actions `52031949997` falhou em 27/12/2026 por `npm audit`; a execução `52853037946` permanecia na fila quando consultada. As correções estão apenas no worktree local, não foram enviadas ao GitHub.
+- Nenhum acesso remoto de escrita, importação, backup, deployment, commit ou push foi realizado.
 

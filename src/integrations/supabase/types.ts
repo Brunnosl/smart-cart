@@ -441,9 +441,9 @@ export type Database = {
         Relationships: [{ foreignKeyName: "recipe_catalog_batches_run_id_fkey"; columns: ["run_id"]; isOneToOne: true; referencedRelation: "recipe_import_runs"; referencedColumns: ["id"] }]
       }
       recipe_catalog_batch_items: {
-        Row: { disposition: string; external_id: string; recipe_id: string | null; run_id: string }
-        Insert: { disposition: string; external_id: string; recipe_id?: string | null; run_id: string }
-        Update: { disposition?: string; external_id?: string; recipe_id?: string | null; run_id?: string }
+        Row: { disposition: string; external_id: string; recipe_id: string | null; run_id: string; skip_reason: string | null }
+        Insert: { disposition: string; external_id: string; recipe_id?: string | null; run_id: string; skip_reason?: string | null }
+        Update: { disposition?: string; external_id?: string; recipe_id?: string | null; run_id?: string; skip_reason?: string | null }
         Relationships: [
           { foreignKeyName: "recipe_catalog_batch_items_run_id_fkey"; columns: ["run_id"]; isOneToOne: false; referencedRelation: "recipe_catalog_batches"; referencedColumns: ["run_id"] },
           { foreignKeyName: "recipe_catalog_batch_items_recipe_id_fkey"; columns: ["recipe_id"]; isOneToOne: false; referencedRelation: "recipes"; referencedColumns: ["id"] }
@@ -454,6 +454,12 @@ export type Database = {
         Insert: { created_at?: string; decision: string; id?: string; items: Json; reviewed_by?: string | null; run_id: string }
         Update: { created_at?: string; decision?: string; id?: string; items?: Json; reviewed_by?: string | null; run_id?: string }
         Relationships: [{ foreignKeyName: "recipe_catalog_reviews_run_id_fkey"; columns: ["run_id"]; isOneToOne: false; referencedRelation: "recipe_catalog_batches"; referencedColumns: ["run_id"] }]
+      }
+      recipe_review_events: {
+        Row: { action: string; actor_id: string | null; created_at: string; id: string; new_status: string; new_verification_status: string; previous_status: string; previous_verification_status: string; recipe_id: string | null }
+        Insert: { action: string; actor_id?: string | null; created_at?: string; id?: string; new_status: string; new_verification_status: string; previous_status: string; previous_verification_status: string; recipe_id?: string | null }
+        Update: { action?: string; actor_id?: string | null; created_at?: string; id?: string; new_status?: string; new_verification_status?: string; previous_status?: string; previous_verification_status?: string; recipe_id?: string | null }
+        Relationships: [{ foreignKeyName: "recipe_review_events_recipe_id_fkey"; columns: ["recipe_id"]; isOneToOne: false; referencedRelation: "recipes"; referencedColumns: ["id"] }]
       }
       product_packages: {
         Row: { id: string; ingredient_id: string; is_default: boolean; package_name: string; package_quantity: number; sell_type: string; unit_id: string }
@@ -551,6 +557,7 @@ export type Database = {
       accept_space_invite: { Args: { _token: string }; Returns: string }
       add_recipe_items_to_space: { Args: { p_space_id: string; p_generation_reference: string; p_items: Json }; Returns: Json }
       admin_import_recipe_batch: { Args: { p_catalog: Json; p_file_name: string; p_file_hash: string }; Returns: Json }
+      admin_transition_recipe: { Args: { p_action: string; p_expected_edit_token: string; p_recipe_id: string }; Returns: Json }
       admin_review_recipe_batch: { Args: { p_run_id: string; p_decision: string; p_items: Json }; Returns: Json }
       archive_private_snapshot: {
         Args: { _expected_user_id: string; _expected_generation: number; _operation_id: string; _payload_base64: string }
